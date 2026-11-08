@@ -9,6 +9,7 @@ import SupportChatbot from "@/components/common/SupportChatbot";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
+import RegistrationInvitation from '@/components/auth/RegistrationInvitation';
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { TableSessionProvider } from "@/contexts/TableSessionContext";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -29,6 +30,7 @@ const Booking = lazy(() => import("./pages/Booking/index.tsx"));
 const BookingSuccess = lazy(() => import("./pages/BookingSuccess/index.tsx"));
 const CareersPage = lazy(() => import("./pages/Careers/index.tsx"));
 const AboutPage = lazy(() => import("./pages/About/index.tsx"));
+const FeedbackPage = lazy(() => import('./pages/Feedback/index.tsx'));
 const PrivacyTermsPage = lazy(() => import("./pages/PrivacyTerms/index.tsx"));
 const LoginPage = lazy(() => import("./pages/Auth/Login/index.tsx"));
 const RegisterPage = lazy(() => import("./pages/Auth/Register/index.tsx"));
@@ -103,6 +105,7 @@ const App = () => (
                 <RouteProgress />
                 <RouteMeta />
                 <SupportChatbot />
+                <RegistrationInvitation />
                 <Suspense fallback={<RouteFallback />}>
                   <Routes>
                     {/* QR Table Ordering — no auth required */}
@@ -121,6 +124,8 @@ const App = () => (
                     <Route path={ROUTES.BOOKING_SUCCESS} element={<BookingSuccess />} />
                     <Route path={ROUTES.CAREERS} element={<CareersPage />} />
                     <Route path={ROUTES.ABOUT} element={<AboutPage />} />
+                    <Route path={ROUTES.FEEDBACK_WEBSITE} element={<FeedbackPage key="website" category="WEBSITE" />} />
+                    <Route path={ROUTES.FEEDBACK_FOOD} element={<FeedbackPage key="food" category="FOOD" />} />
                     <Route path={ROUTES.PRIVACY_TERMS} element={<PrivacyTermsPage />} />
                     <Route path={ROUTES.PRIVACY} element={<Navigate to={ROUTES.PRIVACY_TERMS} replace />} />
                     <Route path={ROUTES.TERMS} element={<Navigate to={ROUTES.PRIVACY_TERMS} replace />} />

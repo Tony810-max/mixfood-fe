@@ -9,8 +9,14 @@ const labelVariants = cva("text-sm font-semibold leading-none text-foreground pe
 const Label = React.forwardRef<
   React.ElementRef<typeof LabelPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof LabelPrimitive.Root> & VariantProps<typeof labelVariants>
->(({ className, ...props }, ref) => (
-  <LabelPrimitive.Root ref={ref} className={cn(labelVariants(), className)} {...props} />
+>(({ className, children, ...props }, ref) => (
+  <LabelPrimitive.Root ref={ref} className={cn(labelVariants(), className)} {...props}>
+    {React.Children.map(children, (child) => typeof child === 'string'
+      ? child.split(/(\*)/).map((part, index) => part === '*'
+        ? <span key={index} className="text-destructive">*</span>
+        : part)
+      : child)}
+  </LabelPrimitive.Root>
 ));
 Label.displayName = LabelPrimitive.Root.displayName;
 

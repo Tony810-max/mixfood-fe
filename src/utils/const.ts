@@ -7,6 +7,8 @@ export const ROUTES = {
   PROFILE: "/profile",
   RESERVATIONS: "/reservations",
   ABOUT: "/about",
+  FEEDBACK_WEBSITE: "/feedback/website",
+  FEEDBACK_FOOD: "/feedback/food",
   CONTACT: "/#location",
   PRIVACY: "/privacy",
   TERMS: "/terms",

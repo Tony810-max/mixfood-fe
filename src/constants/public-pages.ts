@@ -9,6 +9,14 @@ export type PublicPageMetadata = {
 };
 
 export const PUBLIC_PAGE_METADATA: Record<string, PublicPageMetadata> = {
+  '/feedback/website': {
+    title: 'Góp ý website | Mix Food', description: 'Báo lỗi và góp ý để cải thiện trải nghiệm website Mix Food.', breadcrumbName: 'Góp ý website',
+    en: { title: 'Website feedback | Mix Food', description: 'Report an issue or share feedback about the Mix Food website.', breadcrumbName: 'Website feedback' },
+  },
+  '/feedback/food': {
+    title: 'Góp ý món ăn | Mix Food', description: 'Chia sẻ góp ý về món ăn và trải nghiệm dùng bữa tại Mix Food.', breadcrumbName: 'Góp ý món ăn',
+    en: { title: 'Food feedback | Mix Food', description: 'Share feedback about your meal and dining experience at Mix Food.', breadcrumbName: 'Food feedback' },
+  },
   '/about': {
     title: 'Về Mix Food | Ẩm thực Thái tại Đà Nẵng',
     description: 'Khám phá Mix Food, nhà hàng Thái tại Đà Nẵng với Tom Yum, Pad Thai, Som Tam và xôi xoài. Xem thực đơn, đặt bàn; gọi món QR tại bàn sắp ra mắt.',
