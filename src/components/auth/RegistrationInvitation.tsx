@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, BellRing, CalendarCheck, UserRound } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUiText } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
@@ -8,13 +8,18 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { ROUTES } from '@/utils/const';
 import { canInviteRegistration, INVITATION_DELAY, INVITATION_STORAGE_KEY } from './registration-invitation';
 
+const BENEFITS = [
+  { icon: UserRound, text: 'Your profile, saved for next time' },
+  { icon: CalendarCheck, text: 'All your reservations in one place' },
+  { icon: BellRing, text: 'Booking updates by email' },
+] as const;
+
 export default function RegistrationInvitation() {
   const { pathname } = useLocation();
   const { isAuthenticated, isLoading } = useAuth();
   const ui = useUiText();
   const [open, setOpen] = useState(false);
   const dismissed = useRef(false);
-  const browsingStartedAt = useRef<number | null>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
 
   function dismiss() {
@@ -28,8 +33,6 @@ export default function RegistrationInvitation() {
     let stored: string | null = null;
     try { stored = localStorage.getItem(INVITATION_STORAGE_KEY); } catch { /* Storage may be unavailable in private browsing. */ }
     if (isAuthenticated || isLoading || dismissed.current || !canInviteRegistration(pathname, stored, Date.now())) return;
-    browsingStartedAt.current ??= Date.now();
-    const remainingDelay = Math.max(0, INVITATION_DELAY - (Date.now() - browsingStartedAt.current));
     const show = () => {
       if (document.visibilityState !== 'visible' || document.querySelector('[role="dialog"], [role="alertdialog"], [data-state="open"][role="menu"]') || document.activeElement?.closest('input, textarea, select, [contenteditable="true"]')) return false;
       previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -39,20 +42,32 @@ export default function RegistrationInvitation() {
     let retry: ReturnType<typeof setInterval> | undefined;
     const timeout = setTimeout(() => {
       if (!show()) retry = setInterval(() => { if (show()) clearInterval(retry); }, 5000);
-    }, remainingDelay);
+    }, INVITATION_DELAY);
     return () => { clearTimeout(timeout); clearInterval(retry); };
   }, [pathname, isAuthenticated, isLoading]);
 
   return <Dialog open={open && !isAuthenticated} onOpenChange={(value) => { if (!value) dismiss(); }}>
-    <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto p-0 sm:grid-cols-2" onCloseAutoFocus={(event) => { event.preventDefault(); previousFocus.current?.focus(); }}>
-      <img src="/images/pad-thai.webp" alt={ui('Pad Thai at Mix Food')} width={800} height={1067} className="h-40 w-full object-cover object-bottom sm:h-full sm:min-h-96" />
-      <div className="flex flex-col justify-center p-6 sm:py-10 sm:pl-0 sm:pr-8">
-        <p className="mb-3 text-sm font-medium text-brass-strong">Mix Food</p>
-        <DialogTitle className="text-3xl leading-tight text-primary">{ui('Your next meal starts here.')}</DialogTitle>
-        <DialogDescription className="mt-4 text-base leading-7">{ui('Create an account to keep your profile and table reservations in one place.')}</DialogDescription>
-        <Button asChild className="mt-7 min-h-11"><Link to={ROUTES.AUTH.REGISTER} onClick={dismiss}>{ui('Create my account')}<ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link></Button>
-        <Button variant="ghost" onClick={dismiss} className="mt-2 min-h-11">{ui('Maybe later')}</Button>
-        <p className="mt-4 text-center text-sm text-muted-foreground">{ui('Already have an account?')} <Link className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4" to={ROUTES.AUTH.LOGIN} onClick={dismiss}>{ui('Sign in')}</Link></p>
+    <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md gap-0 overflow-hidden rounded-3xl p-0 sm:rounded-3xl [&>button]:bg-white/90 [&>button]:opacity-100 [&>button]:shadow-md" onCloseAutoFocus={(event) => { event.preventDefault(); previousFocus.current?.focus(); }}>
+      <img src="/images/tomyum-hs.webp" alt={ui('Tom Yum at Mix Food')} width={800} height={1067} className="h-44 w-full object-cover object-[center_60%] sm:h-52" />
+      <div className="flex flex-col gap-4 p-6 sm:p-7">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brass-strong">Mix Food</p>
+          <DialogTitle className="mt-2 text-balance text-2xl font-semibold leading-snug sm:text-3xl">{ui('Your next meal starts here.')}</DialogTitle>
+          <DialogDescription className="mt-2 text-base leading-7">{ui('Create an account to keep your profile and table reservations in one place.')}</DialogDescription>
+        </div>
+        <ul className="space-y-2.5">
+          {BENEFITS.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-center gap-3 text-sm">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Icon className="h-4 w-4" aria-hidden="true" /></span>
+              {ui(text)}
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-col gap-2">
+          <Button asChild className="min-h-12 w-full text-base"><Link to={ROUTES.AUTH.REGISTER} onClick={dismiss}>{ui('Create my account')}<ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link></Button>
+          <Button variant="ghost" onClick={dismiss} className="min-h-11 w-full">{ui('Maybe later')}</Button>
+          <p className="text-center text-sm text-muted-foreground">{ui('Already have an account?')} <Link className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4" to={ROUTES.AUTH.LOGIN} onClick={dismiss}>{ui('Sign in')}</Link></p>
+        </div>
       </div>
     </DialogContent>
   </Dialog>;
