@@ -5,10 +5,12 @@ import { useLanguage, useUiText } from "@/contexts/LanguageContext";
 import { ROUTES } from "@/utils/const";
 import { INFORMATION_RESTAURANT } from "@/utils/const";
 import { MotionConfig, motion } from "framer-motion";
-import { CalendarCheck, CheckCircle2, ClipboardList, Phone, UtensilsCrossed } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { toPng } from "html-to-image";
+import { CalendarCheck, CheckCircle2, ClipboardList, ImageDown, Loader2, Phone, UtensilsCrossed } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { parseBookingDate, readBookingSummary } from "@/pages/Booking/utils/bookingSummary";
+import { showErrorToast, showSuccessToast } from "@/utils/toastHelpers";
 
 const EASE = [0.2, 0.8, 0.2, 1] as [number, number, number, number];
 
@@ -19,6 +21,48 @@ const BookingSuccess = () => {
   const location = useLocation();
   const summary = readBookingSummary(location.state);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const ticketRef = useRef<HTMLDivElement>(null);
+  const [savingImage, setSavingImage] = useState(false);
+
+  // Save the booking ticket as a PNG image. On mobile this opens the native
+  // share sheet (save to Photos / share), otherwise it downloads the file.
+  const handleSaveTicketImage = async () => {
+    const node = ticketRef.current;
+    if (!node || savingImage) return;
+    setSavingImage(true);
+    try {
+      const dataUrl = await toPng(node, {
+        pixelRatio: 2,
+        cacheBust: true,
+        filter: (child) => !(child instanceof HTMLElement && child.dataset.ticketExclude === "true"),
+      });
+      const blob = await (await fetch(dataUrl)).blob();
+      const fileName = summary
+        ? `phieu-dat-ban-mixfood-${summary.date}-${summary.time.replace(":", "")}.png`
+        : "phieu-dat-ban-mixfood.png";
+      const file = new File([blob], fileName, { type: "image/png" });
+      if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: t.bookingSuccessTitle });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+      showSuccessToast("Ticket image saved");
+    } catch (error) {
+      // Dismissing the share sheet is not an error.
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        showErrorToast("Could not create the ticket image. Please try again.");
+      }
+    } finally {
+      setSavingImage(false);
+    }
+  };
 
   // Move focus to the confirmation so screen-reader users hear it right away.
   useEffect(() => {
@@ -51,7 +95,7 @@ const BookingSuccess = () => {
             transition={{ duration: 0.5, ease: EASE }}
             className="w-full max-w-lg"
           >
-            <div className="relative rounded-2xl border border-border/80 bg-card p-6 text-center shadow-layered sm:p-9">
+            <div ref={ticketRef} className="relative rounded-2xl border border-border/80 bg-card p-6 text-center shadow-layered sm:p-9">
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-8 top-0 h-px bg-brass/70" />
 
               <motion.div
@@ -91,7 +135,7 @@ const BookingSuccess = () => {
                 </section>
               )}
 
-              <div className="mt-7 flex flex-col gap-3">
+              <div data-ticket-exclude="true" className="mt-7 flex flex-col gap-3">
                 <Button asChild size="lg" className="w-full active:scale-[0.98]">
                   <Link to={ROUTES.HOME}>{t.bookingReturnHome}</Link>
                 </Button>
@@ -100,6 +144,21 @@ const BookingSuccess = () => {
                     <UtensilsCrossed aria-hidden="true" />
                     {t.bookingViewMenu}
                   </Link>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="w-full active:scale-[0.98]"
+                  onClick={handleSaveTicketImage}
+                  disabled={savingImage}
+                >
+                  {savingImage ? (
+                    <Loader2 className="animate-spin" aria-hidden="true" />
+                  ) : (
+                    <ImageDown aria-hidden="true" />
+                  )}
+                  {savingImage ? t.bookingSaveTicketImageBusy : t.bookingSaveTicketImage}
                 </Button>
                 {isAuthenticated && (
                   <Button asChild variant="ghost" size="lg" className="w-full">
@@ -111,7 +170,7 @@ const BookingSuccess = () => {
                 )}
               </div>
 
-              <div className="mt-7 border-t border-border/70 pt-5">
+              <div data-ticket-exclude="true" className="mt-7 border-t border-border/70 pt-5">
                 <p className="text-sm text-muted-foreground">{t.bookingNeedHelp}</p>
                 <a
                   href={`tel:${INFORMATION_RESTAURANT.phone.replace(/\s/g, "")}`}
