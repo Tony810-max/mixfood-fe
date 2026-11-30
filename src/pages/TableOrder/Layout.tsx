@@ -109,7 +109,7 @@ export default function TableOrderLayout() {
           <div className="mt-2 flex items-center justify-between gap-3">
             <p className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-foreground/70">Mix Food · {t.tableOrder}</p>
             <div className="flex shrink-0 items-center gap-2">
-              <LanguageToggle />
+              <LanguageToggle variant="compact" />
               <span
                 role="status"
                 className={cn(
@@ -290,4 +290,5 @@ export default function TableOrderLayout() {
     </MotionConfig>
   );
 }
+
 
