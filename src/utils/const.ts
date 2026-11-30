@@ -17,7 +17,7 @@ export const ROUTES = {
   MENU_ITEMS: {
     TOM_YUM: "/menu?q=Tom%20Yum",
     PAD_THAI: "/menu?q=Pad%20Thai",
-    SOM_TAM: "/menu?q=Som%20Tam",
+    SOM_TAM: "/menu?q=Sontam",
     DESSERTS: "/menu?q=Mango%20Sticky%20Rice",
   },
   AUTH: {
@@ -31,7 +31,7 @@ export const ROUTES = {
 export const THAI_DISHES = [
   { name: "Tom Yum", translationKey: "specialtyTomYumName", href: ROUTES.MENU_ITEMS.TOM_YUM },
   { name: "Pad Thai", translationKey: "specialtyPadThaiName", href: ROUTES.MENU_ITEMS.PAD_THAI },
-  { name: "Som Tam", translationKey: "specialtySomTamName", href: ROUTES.MENU_ITEMS.SOM_TAM },
+  { name: "Sontam", translationKey: "specialtySomTamName", href: ROUTES.MENU_ITEMS.SOM_TAM },
   { name: "Mango Sticky Rice", translationKey: "specialtyMangoStickyRiceName", href: ROUTES.MENU_ITEMS.DESSERTS },
 ] as const;
 
