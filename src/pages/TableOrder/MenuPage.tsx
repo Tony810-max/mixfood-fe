@@ -127,7 +127,7 @@ export default function MenuPage() {
                 <span className="min-w-0 break-words [overflow-wrap:anywhere]">{categoryName(category)}</span>
                 <span aria-hidden="true" className="h-px min-w-6 flex-1 bg-brass/40" />
               </h2>
-              <ul className="space-y-2.5">
+              <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {category.products.map((product) => {
                   const cartItem = cart.find((c) => c.productId === product.id);
                   const name = productName(product) || t.unnamedDish;
@@ -135,7 +135,7 @@ export default function MenuPage() {
                     <li
                       key={product.id}
                       className={cn(
-                        'flex items-center gap-3 rounded-2xl border bg-card p-3 shadow-layered transition-[border-color,box-shadow] duration-200',
+                        'flex flex-col overflow-hidden rounded-2xl border bg-card shadow-layered transition-[border-color,box-shadow] duration-200',
                         cartItem ? 'border-primary/50' : 'border-border/80',
                       )}
                     >
@@ -145,40 +145,43 @@ export default function MenuPage() {
                           alt={productName(product) || t.dish}
                           loading="lazy"
                           decoding="async"
-                          width={80}
-                          height={80}
-                          className="h-20 w-20 shrink-0 rounded-xl object-cover"
+                          width={240}
+                          height={180}
+                          className="aspect-[4/3] w-full object-cover"
                         />
                       ) : (
-                        <div className="grid h-20 w-20 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground" aria-hidden="true">
-                          <ImageOff className="h-5 w-5" />
+                        <div className="grid aspect-[4/3] w-full place-items-center bg-muted text-muted-foreground" aria-hidden="true">
+                          <ImageOff className="h-6 w-6" />
                         </div>
                       )}
-                      <div className="min-w-0 flex-1">
-                        <p className="line-clamp-2 break-words text-sm font-semibold leading-snug text-foreground [overflow-wrap:anywhere]" title={name}>
+                      <div className="flex min-h-0 flex-1 flex-col p-3">
+                        <p className="line-clamp-2 min-h-10 break-words text-sm font-semibold leading-snug text-foreground [overflow-wrap:anywhere]" title={name}>
                           {name}
                         </p>
                         <p className="mt-1 font-serif text-base font-semibold tabular-nums text-primary">
                           {formatVND(product.price)}
                         </p>
+                        <div className="mt-2.5">
+                          {cartItem ? (
+                            <QuantityStepper
+                              size="sm"
+                              className="w-full justify-between"
+                              value={cartItem.quantity}
+                              onChange={(qty) => updateQty(product.id, qty)}
+                              max={99}
+                            />
+                          ) : (
+                            <button
+                              type="button"
+                              aria-label={t.addToCart.replace('{item}', name)}
+                              className="flex h-10 w-full items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-[transform,background-color] hover:bg-primary/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                              onClick={() => addToCart(product)}
+                            >
+                              <Plus className="h-5 w-5" aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      {cartItem ? (
-                        <QuantityStepper
-                          className="h-11 shrink-0"
-                          value={cartItem.quantity}
-                          onChange={(qty) => updateQty(product.id, qty)}
-                          max={99}
-                        />
-                      ) : (
-                        <button
-                          type="button"
-                          aria-label={t.addToCart.replace('{item}', name)}
-                          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-[transform,background-color] hover:bg-primary/90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                          onClick={() => addToCart(product)}
-                        >
-                          <Plus className="h-5 w-5" aria-hidden="true" />
-                        </button>
-                      )}
                     </li>
                   );
                 })}
@@ -190,4 +193,5 @@ export default function MenuPage() {
     </div>
   );
 }
+
 
