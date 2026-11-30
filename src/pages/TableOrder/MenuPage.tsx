@@ -2,12 +2,13 @@
  * MenuPage
  *
  * Displays the restaurant menu grouped by category, with a search box and a
- * scrollable row of category chips to narrow down a potentially long menu.
+ * category dropdown to narrow down a potentially long menu.
  * Reads menu data and cart actions from TableOrderContext.
  */
 
 import { useMemo, useState } from 'react';
 import { ImageOff, Plus, Search, X } from 'lucide-react';
+import { NativeSelect } from '@/components/ui/native-select';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
@@ -53,17 +54,9 @@ export default function MenuPage() {
   const productName = (product: { name: { vn?: string; en?: string } }) => lang === 'vn' ? product.name.vn || product.name.en : product.name.en || product.name.vn;
   const categoryName = (category: { name: { vn?: string; en?: string } }) => lang === 'vn' ? category.name.vn || category.name.en : category.name.en || category.name.vn;
 
-  const chipClass = (selected: boolean) =>
-    cn(
-      'inline-flex min-h-11 shrink-0 snap-start items-center whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background',
-      selected
-        ? 'border-primary bg-primary text-primary-foreground'
-        : 'border-border bg-card text-foreground hover:bg-accent',
-    );
-
   return (
     <div className="flex flex-col" aria-label={t.tableMenu}>
-      {/* Search + category chips */}
+      {/* Search + category dropdown */}
       <div className="sticky top-0 z-10 space-y-2.5 border-b border-border/60 bg-background px-4 pb-3 pt-4">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -88,25 +81,22 @@ export default function MenuPage() {
         </div>
 
         {categoriesWithItems.length > 1 && (
-          <div
-            role="group"
-            aria-label={t.category}
-            className="no-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4 py-0.5 scroll-px-4"
-          >
-            <button type="button" aria-pressed={activeCategoryId === 'all'} onClick={() => setActiveCategoryId('all')} className={chipClass(activeCategoryId === 'all')}>
-              {t.allCategories}
-            </button>
-            {categoriesWithItems.map((category) => (
-              <button
-                key={category.id}
-                type="button"
-                aria-pressed={activeCategoryId === String(category.id)}
-                onClick={() => setActiveCategoryId(String(category.id))}
-                className={chipClass(activeCategoryId === String(category.id))}
-              >
-                {categoryName(category)}
-              </button>
-            ))}
+          <div>
+            <label htmlFor="table-menu-category" className="sr-only">
+              {t.category}
+            </label>
+            <NativeSelect
+              id="table-menu-category"
+              value={activeCategoryId}
+              onChange={(event) => setActiveCategoryId(event.target.value)}
+            >
+              <option value="all">{t.allCategories}</option>
+              {categoriesWithItems.map((category) => (
+                <option key={category.id} value={String(category.id)}>
+                  {categoryName(category)}
+                </option>
+              ))}
+            </NativeSelect>
           </div>
         )}
       </div>
@@ -200,3 +190,4 @@ export default function MenuPage() {
     </div>
   );
 }
+
