@@ -12,19 +12,18 @@ afterEach(() => { cleanup(); vi.useRealTimers(); });
 function show(route = '/') { return render(<LanguageProvider><MemoryRouter initialEntries={[route]}><RegistrationInvitation /></MemoryRouter></LanguageProvider>); }
 
 describe('registration invitation', () => {
-  it('keeps the 30-second browsing countdown when navigating between public pages', () => {
+  it('shows immediately and stays open when navigating between public pages', () => {
     render(<LanguageProvider><MemoryRouter><Link to="/about">Go to About</Link><RegistrationInvitation /></MemoryRouter></LanguageProvider>);
-    act(() => vi.advanceTimersByTime(20_000));
+    act(() => vi.advanceTimersByTime(0));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: 'Go to About' }));
-    act(() => vi.advanceTimersByTime(10_000));
+    act(() => vi.advanceTimersByTime(0));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
-  it('waits 30 seconds, links to real registration and remembers dismissal', () => {
+  it('shows immediately, links to real registration and remembers dismissal', () => {
     show();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(29_999));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(1));
+    act(() => vi.advanceTimersByTime(0));
     expect(screen.getByRole('link', { name: 'Create my account' })).toHaveAttribute('href', '/register');
     fireEvent.click(screen.getByRole('button', { name: 'Maybe later' }));
     expect(localStorage.getItem(INVITATION_STORAGE_KEY)).not.toBeNull();
