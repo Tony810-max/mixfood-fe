@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useTableSession } from "@/contexts/TableSessionContext";
 import { useLanguage, useUiText } from "@/contexts/LanguageContext";
+import LanguageToggle from "@/components/navigation/LanguageToggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
@@ -107,20 +108,23 @@ export default function TableOrderLayout() {
           </div>
           <div className="mt-2 flex items-center justify-between gap-3">
             <p className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-foreground/70">Mix Food · {t.tableOrder}</p>
-            <span
-              role="status"
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors",
-                online ? "bg-card text-foreground" : "bg-warning text-warning-foreground",
-              )}
-            >
-              {online ? (
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-success" />
-              ) : (
-                <WifiOff className="h-3 w-3" aria-hidden="true" />
-              )}
-              {online ? ui("Online") : ui("Offline")}
-            </span>
+            <div className="flex shrink-0 items-center gap-2">
+              <LanguageToggle />
+              <span
+                role="status"
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors",
+                  online ? "bg-card text-foreground" : "bg-warning text-warning-foreground",
+                )}
+              >
+                {online ? (
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-success" />
+                ) : (
+                  <WifiOff className="h-3 w-3" aria-hidden="true" />
+                )}
+                {online ? ui("Online") : ui("Offline")}
+              </span>
+            </div>
           </div>
         </header>
 
@@ -286,3 +290,4 @@ export default function TableOrderLayout() {
     </MotionConfig>
   );
 }
+
