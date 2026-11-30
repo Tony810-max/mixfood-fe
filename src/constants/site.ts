@@ -11,7 +11,7 @@ export const SITE = {
     'món ăn Thái',
     'Tom Yum',
     'Pad Thai',
-    'Som Tam',
+    'Sontam',
     'Mix Food',
   ],
 } as const;

@@ -19,10 +19,10 @@ export const PUBLIC_PAGE_METADATA: Record<string, PublicPageMetadata> = {
   },
   '/about': {
     title: 'Về Mix Food | Ẩm thực Thái tại Đà Nẵng',
-    description: 'Khám phá Mix Food, nhà hàng Thái tại Đà Nẵng với Tom Yum, Pad Thai, Som Tam và xôi xoài. Xem thực đơn, đặt bàn; gọi món QR tại bàn sắp ra mắt.',
+    description: 'Khám phá Mix Food, nhà hàng Thái tại Đà Nẵng với Tom Yum, Pad Thai, Sontam và xôi xoài. Xem thực đơn, đặt bàn; gọi món QR tại bàn sắp ra mắt.',
     keywords: ['Mix Food Đà Nẵng', 'nhà hàng Thái Đà Nẵng', 'ẩm thực Thái Đà Nẵng'],
     breadcrumbName: 'Về Mix Food',
-    en: { title: 'About Mix Food | Thai Food in Da Nang', description: 'Discover Mix Food, a Thai restaurant in Da Nang featuring Tom Yum, Pad Thai, Som Tam and mango sticky rice. Explore the menu and reservations; QR table ordering coming soon.', breadcrumbName: 'About Mix Food' },
+    en: { title: 'About Mix Food | Thai Food in Da Nang', description: 'Discover Mix Food, a Thai restaurant in Da Nang featuring Tom Yum, Pad Thai, Sontam and mango sticky rice. Explore the menu and reservations; QR table ordering coming soon.', breadcrumbName: 'About Mix Food' },
   },
   '/privacy-terms': {
     title: 'Quyền riêng tư & Điều khoản | Mix Food',
@@ -31,14 +31,14 @@ export const PUBLIC_PAGE_METADATA: Record<string, PublicPageMetadata> = {
     en: { title: 'Privacy & Terms | Mix Food', description: 'Information about privacy, accounts and reservations on the Mix Food website. QR table ordering coming soon.', breadcrumbName: 'Privacy & Terms' },
   },
   '/': {
-    en: { title: 'Mix Food | Authentic Thai Restaurant in Da Nang', description: 'Enjoy authentic Thai food at Mix Food in Da Nang: Tom Yum, Pad Thai, Som Tam and more. Explore our menu and reserve a table online.' },
+    en: { title: 'Mix Food | Authentic Thai Restaurant in Da Nang', description: 'Enjoy authentic Thai food at Mix Food in Da Nang: Tom Yum, Pad Thai, Sontam and more. Explore our menu and reserve a table online.' },
     title: 'Mix Food | Nhà hàng Thái chuẩn vị tại Đà Nẵng',
-    description: 'Thưởng thức ẩm thực Thái chuẩn vị tại Mix Food Đà Nẵng: Tom Yum, Pad Thai, Som Tam và nhiều món Thái tươi ngon. Xem thực đơn và đặt bàn trực tuyến.',
+    description: 'Thưởng thức ẩm thực Thái chuẩn vị tại Mix Food Đà Nẵng: Tom Yum, Pad Thai, Sontam và nhiều món Thái tươi ngon. Xem thực đơn và đặt bàn trực tuyến.',
   },
   '/menu': {
     en: { title: 'Thai Food Menu in Da Nang | Mix Food', description: 'Explore the Mix Food menu in Da Nang, from Tom Yum and Pad Thai to fresh Thai favourites prepared daily.', breadcrumbName: 'Thai food menu' },
     title: 'Thực đơn món Thái tại Đà Nẵng | Mix Food',
-    description: 'Khám phá thực đơn món ăn Thái tại Mix Food Đà Nẵng, từ Tom Yum, Pad Thai, Som Tam đến các món Thái được chế biến tươi mỗi ngày.',
+    description: 'Khám phá thực đơn món ăn Thái tại Mix Food Đà Nẵng, từ Tom Yum, Pad Thai, Sontam đến các món Thái được chế biến tươi mỗi ngày.',
     breadcrumbName: 'Thực đơn món Thái',
   },
   '/booking': {

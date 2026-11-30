@@ -10,7 +10,7 @@ import interior from '@/assets/restaurant-interior.jpg';
 const dishes = [
   { image: '/images/tomyum-hs.webp', name: 'Tom Yum', description: 'Bright, sour and spicy.', href: ROUTES.MENU_ITEMS.TOM_YUM },
   { image: '/images/pad-thai.webp', name: 'Pad Thai', description: 'A little sweet. A little tangy.', href: ROUTES.MENU_ITEMS.PAD_THAI },
-  { image: '/images/son-tam.webp', name: 'Som Tam', description: 'Fresh crunch, Thai character.', href: ROUTES.MENU_ITEMS.SOM_TAM },
+  { image: '/images/son-tam.webp', name: 'Sontam', description: 'Fresh crunch, Thai character.', href: ROUTES.MENU_ITEMS.SOM_TAM },
   { image: '/images/xoi-xoai.webp', name: 'Mango Sticky Rice', description: 'A sweet way to stay a little longer.', href: ROUTES.MENU_ITEMS.DESSERTS },
 ];
 

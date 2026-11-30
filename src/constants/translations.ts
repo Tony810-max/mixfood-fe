@@ -131,7 +131,7 @@ export const translations = {
     padThaiVietnamese: "Stir-Fried Thai Noodles",
     padThaiDesc:
       "Classic stir-fried noodles with shrimp, peanuts, bean sprouts and special sauce creating perfect balance.",
-    somTam: "Som Tam",
+    somTam: "Sontam",
     somTamVietnamese: "Green Papaya Salad",
     somTamDesc:
       "Green papaya salad mixed with tomatoes, peanuts, chili and fish sauce creating refreshing, flavorful Thai dish.",
@@ -534,7 +534,7 @@ export const translations = {
     padThaiDesc:
       "Mì xào truyền thống với tôm, đậu phộng, giá đỗ và nước sốt đặc biệt tạo nên hương vị cân bằng hoàn hảo.",
 
-    somTam: "Som Tam",
+    somTam: "Sontam",
     somTamVietnamese: "Gỏi đu đủ",
     somTamDesc:
       "Gỏi đu đủ xanh trộn với cà chua, đậu phộng, ớt và nước mắm tạo nên món ăn tươi mát, đậm đà.",
