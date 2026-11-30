@@ -188,5 +188,6 @@ export const uiCopy: Record<string, string> = {
   'I did not understand. You can ask about the menu, opening hours, reservations, location or contact details.': 'Tôi chưa hiểu rõ câu hỏi. Bạn có thể hỏi về thực đơn, giờ mở cửa, đặt bàn, địa chỉ hoặc liên hệ nhà hàng.',
   'Verification code': 'Mã xác nhận', 'Digit {number} of {total}': 'Chữ số {number} trên {total}',
   'Your details': 'Thông tin của bạn', 'Reservation details': 'Chi tiết đặt bàn', 'Reservation summary': 'Tóm tắt đặt bàn', 'Sort reservations': 'Sắp xếp đặt bàn',
+  'Ticket image saved': 'Đã lưu ảnh phiếu đặt bàn', 'Could not create the ticket image. Please try again.': 'Không tạo được ảnh phiếu. Vui lòng thử lại.',
   'Online': 'Trực tuyến', 'Offline': 'Mất kết nối',
 };

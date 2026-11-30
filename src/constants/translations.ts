@@ -327,6 +327,8 @@ export const translations = {
     bookingSuccessMessage: "Thank you for reserving at Mix Food. We'll contact you shortly to confirm your booking.",
     bookingReturnHome: "Back to Home",
     bookingViewMenu: "View Menu",
+    bookingSaveTicketImage: "Save ticket image",
+    bookingSaveTicketImageBusy: "Creating image...",
     bookingNeedHelp: "Need help?",
     bookingCallUs: "Call us at",
     // Profile extra
@@ -732,6 +734,8 @@ export const translations = {
     bookingSuccessMessage: "Cảm ơn bạn đã đặt bàn tại Mix Food. Chúng tôi sẽ liên hệ với bạn sớm nhất để xác nhận.",
     bookingReturnHome: "Về Trang Chủ",
     bookingViewMenu: "Xem Menu",
+    bookingSaveTicketImage: "Lưu ảnh phiếu",
+    bookingSaveTicketImageBusy: "Đang tạo ảnh...",
     bookingNeedHelp: "Cần hỗ trợ?",
     bookingCallUs: "Gọi cho chúng tôi tại",
     // Profile extra
