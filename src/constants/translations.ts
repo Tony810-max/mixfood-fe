@@ -75,7 +75,7 @@ export const translations = {
     apiNetworkError: "We could not reach the restaurant service. Please try again shortly.",
     // Booking page specific
     bookingAddress: "Address",
-    bookingAddressValue: "K49 Nguyen Van Thoai, Hoa Thuan Tay, Hai Chau, Da Nang",
+    bookingAddressValue: "K49 Nguyen Van Thoai, Son Tra, Da Nang",
     bookingPhone: "Phone",
     bookingPhoneValue: "0905 473 728",
     bookingHours: "Opening Hours",
@@ -477,7 +477,7 @@ export const translations = {
     apiNetworkError: "Không thể kết nối đến nhà hàng. Vui lòng thử lại sau.",
     // Booking page specific
     bookingAddress: "Địa chỉ",
-    bookingAddressValue: "K49 Nguyễn Văn Thoại, Hòa Thuận Tây, Hải Châu, Đà Nẵng",
+    bookingAddressValue: "K49 Nguyễn Văn Thoại, Sơn Trà, Đà Nẵng",
     bookingPhone: "Số điện thoại",
     bookingPhoneValue: "0905 473 728",
     bookingHours: "Giờ mở cửa",

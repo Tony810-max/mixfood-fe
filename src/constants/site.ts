@@ -17,7 +17,7 @@ export const SITE = {
 } as const;
 
 export const RESTAURANT = {
-  address: 'K49 Nguyễn Văn Thoại, Hòa Thuận Tây, Hải Châu, Đà Nẵng, Việt Nam',
+  address: 'K49 Nguyễn Văn Thoại, Sơn Trà, Đà Nẵng, Việt Nam',
   telephone: '+84905473728',
   email: 'mixfood1708@gmail.com',
   priceRange: '$$',
