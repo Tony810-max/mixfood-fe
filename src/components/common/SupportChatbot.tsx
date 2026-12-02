@@ -13,7 +13,7 @@ const chatbotDataset = [
   { keywords: ['thực đơn', 'menu', 'món ăn', 'giá món', 'đồ ăn'], reply: 'Bạn có thể xem toàn bộ thực đơn, giá và món đặc sắc tại mục Thực đơn ở thanh điều hướng.' },
   { keywords: ['giờ mở cửa', 'mở cửa', 'đóng cửa', 'mấy giờ', 'thời gian'], reply: 'Mix Food phục vụ hằng ngày từ 09:00 đến 21:50.' },
   { keywords: ['đặt bàn', 'đặt chỗ', 'giữ bàn', 'reservation', 'book', 'booking'], reply: 'Bạn có thể đặt bàn tại nút Đặt bàn trên đầu trang. Vui lòng chọn ngày, giờ và số lượng khách.' },
-  { keywords: ['địa chỉ', 'ở đâu', 'vị trí', 'đường đi', 'location', 'address', 'where'], reply: 'Mix Food ở K49 Nguyễn Văn Thoại, Hòa Thuận Tây, Hải Châu, Đà Nẵng.' },
+  { keywords: ['địa chỉ', 'ở đâu', 'vị trí', 'đường đi', 'location', 'address', 'where'], reply: 'Mix Food ở K49 Nguyễn Văn Thoại, Sơn Trà, Đà Nẵng.' },
   { keywords: ['điện thoại', 'số điện thoại', 'liên hệ', 'gọi'], reply: 'Bạn có thể liên hệ Mix Food qua số 0905 473 728.' },
   { keywords: ['dị ứng', 'ăn chay', 'không cay', 'allergy', 'vegetarian', 'spicy'], reply: 'Vui lòng ghi chú yêu cầu ăn chay, dị ứng hoặc mức độ cay khi đặt món. Nhà hàng sẽ hỗ trợ xác nhận lại.' },
 ];
