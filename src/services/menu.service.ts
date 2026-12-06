@@ -26,6 +26,7 @@ interface MenuItemResponse {
   tags: string[] | null;
   categoryId: number;
   isActive: boolean;
+  createdAt?: string;
   category?: ProductCategoryResponse;
   productImage?: ProductImageResponse | null;
 }
@@ -85,6 +86,7 @@ const transformMenuItem = (menuItem: MenuItemResponse): MenuItem => ({
   description: menuItem.description ? normalizeName(menuItem.description) : undefined,
   price: menuItem.price,
   image: getItemImage(menuItem),
+  createdAt: menuItem.createdAt,
   tags: normalizeTags(menuItem.tags),
 });
 

@@ -100,6 +100,8 @@ export interface MenuItem {
   };
   price: number;
   image: string | null;
+  /** ISO timestamp from the menu API; used to mark recently added dishes. */
+  createdAt?: string;
   tags?: MenuItemTag[];
 }
 

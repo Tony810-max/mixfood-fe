@@ -5,12 +5,24 @@ import { useSiteCopy } from "@/components/brand/copy";
 import { Reveal } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useLanguage } from "@/contexts/LanguageContext";
 import type { MenuItem } from "@/types";
 import { ROUTES } from "@/utils/const";
+import { isComingSoonMenuItem, isNewMenuItem } from "@/utils/menu";
 import { formatPrice } from "../../utils/const";
 import TagBadge from "../TagBadge";
 
 const FALLBACK_IMAGE = "/image-blank.png";
+
+/**
+ * Prominent red pill marking a recently added dish. A plain span (not the
+ * Badge component) so it stays valid phrasing content inside the card button.
+ */
+const NewBadge = ({ label }: { label: string }) => (
+  <span className="inline-flex items-center rounded-full border border-transparent bg-destructive px-2.5 py-1 text-xs font-semibold text-destructive-foreground shadow-sm">
+    {label}
+  </span>
+);
 
 const MenuItemCard = ({ item, lang, index, categoryName }: {
   item: MenuItem;
@@ -19,10 +31,15 @@ const MenuItemCard = ({ item, lang, index, categoryName }: {
   categoryName?: string;
 }) => {
   const copy = useSiteCopy();
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const itemName = item.name[lang] || item.name.en || item.name.vn;
+  const isNew = isNewMenuItem(item);
+  const isComingSoon = isComingSoonMenuItem(item);
+  const priceText = isComingSoon ? t.comingSoon : formatPrice(item.price);
+  const priceClass = isComingSoon ? "text-brass-strong" : "text-primary";
   const description = item.description?.[lang]?.trim()
     || item.description?.[lang === "vn" ? "en" : "vn"]?.trim();
   const detailsLabel = copy.viewDetails;
@@ -49,16 +66,17 @@ const MenuItemCard = ({ item, lang, index, categoryName }: {
               loading="lazy"
               decoding="async"
             />
-            {!!item.tags?.length && (
+            {(isNew || !!item.tags?.length) && (
               <div className="absolute left-2 top-2 flex max-w-[calc(100%-1rem)] flex-wrap gap-1 sm:left-3 sm:top-3">
-                {item.tags.slice(0, 2).map((tag) => <TagBadge key={tag} tag={tag} lang={lang} />)}
+                {isNew && <NewBadge label={t.newDishTag} />}
+                {item.tags?.slice(0, 2).map((tag) => <TagBadge key={tag} tag={tag} lang={lang} />)}
               </div>
             )}
           </div>
           <div className="flex w-full flex-1 flex-col gap-3 p-3.5 sm:p-4">
             <span title={itemName} className="line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere] font-serif text-base font-semibold leading-snug text-foreground sm:text-lg">{itemName}</span>
             <span className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3">
-              <span className="font-serif text-base font-semibold tabular-nums text-primary sm:text-lg">{formatPrice(item.price)}</span>
+              <span className={`font-serif text-base font-semibold tabular-nums ${priceClass} sm:text-lg`}>{priceText}</span>
               <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-brass-strong transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </span>
           </div>
@@ -83,9 +101,12 @@ const MenuItemCard = ({ item, lang, index, categoryName }: {
             <div className="flex min-w-0 flex-col p-5 sm:p-8 md:pt-14">
               <p className="eyebrow mb-3 break-words [overflow-wrap:anywhere]">{categoryName || "Mix Food"}</p>
               <DialogTitle ref={titleRef} tabIndex={-1} className="font-serif text-2xl font-semibold leading-tight focus:outline-none sm:text-3xl">{itemName}</DialogTitle>
-              <p className="mt-4 break-words font-serif text-3xl font-semibold tabular-nums text-primary">{formatPrice(item.price)}</p>
-              {!!item.tags?.length && (
-                <div className="mt-4 flex flex-wrap gap-2">{item.tags.map((tag) => <TagBadge key={tag} tag={tag} lang={lang} />)}</div>
+              <p className={`mt-4 break-words font-serif text-3xl font-semibold tabular-nums ${priceClass}`}>{priceText}</p>
+              {(isNew || !!item.tags?.length) && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {isNew && <NewBadge label={t.newDishTag} />}
+                  {item.tags?.map((tag) => <TagBadge key={tag} tag={tag} lang={lang} />)}
+                </div>
               )}
               <span aria-hidden="true" className="brass-rule my-6 w-12" />
               <h3 className="mb-2 font-body text-sm font-semibold">{copy.aboutDish}</h3>
