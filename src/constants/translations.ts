@@ -113,6 +113,12 @@ export const translations = {
     thaiSpecialties: "Specialties of Thai Cuisine",
     thaiSpecialtiesDesc:
       "Discover authentic Thai dishes with distinctive flavors, prepared by professional chefs",
+    // New Dishes Component
+    newDishesEyebrow: "New On The Menu",
+    newDishesTitle: "New Dishes",
+    newDishesDesc: "Fresh dishes just added to the menu — try them before everyone else.",
+    newDishTag: "New",
+    comingSoon: "Coming soon",
     orderNow: "Order Now",
     dishSpecialty: "Specialty Dish",
     whyChooseMixFood: "Why Choose Mix Food?",
@@ -515,6 +521,12 @@ export const translations = {
     thaiSpecialties: "Tinh hoa ẩm thực Thái",
     thaiSpecialtiesDesc:
       "Khám phá các món ăn Thái chính gốc với hương vị đặc trưng, được chế biến bởi đầu bếp chuyên nghiệp",
+    // New Dishes Component
+    newDishesEyebrow: "Mới Trên Thực Đơn",
+    newDishesTitle: "Món Mới",
+    newDishesDesc: "Những món vừa mới lên thực đơn — thử trước khi mọi người biết đến.",
+    newDishTag: "Mới",
+    comingSoon: "Sắp ra mắt",
     orderNow: "Đặt ngay",
     dishSpecialty: "Món đặc trưng",
     whyChooseMixFood: "Vì sao chọn Mix Food?",
