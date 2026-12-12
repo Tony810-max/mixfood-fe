@@ -120,8 +120,9 @@ export const BookingForm = () => {
   const handleDateSelect = (date: Date | undefined) => {
     if (date) {
       form.setValue('date', date)
-      setIsCalendarOpen(false)
-      
+      // Keep the picker open: the date and the time live in the same
+      // popover, so closing here would force the guest to reopen it just
+      // to pick a time. It closes from the Done button, outside click or Esc.
       const nextMinTime = minimumBookingTimeForDate(date)
       setMinTime(nextMinTime)
 
@@ -322,6 +323,11 @@ export const BookingForm = () => {
                                   <ScrollBar orientation="horizontal" className="sm:hidden" />
                                 </ScrollArea>
                               </div>
+                            </div>
+                            <div className="flex items-center justify-end border-t border-border p-2">
+                              <Button type="button" size="sm" onClick={() => setIsCalendarOpen(false)}>
+                                {t.bookingDone}
+                              </Button>
                             </div>
                           </PopoverContent>
                         </Popover>
