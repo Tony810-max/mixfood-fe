@@ -13,8 +13,11 @@ export const useProfile = () => {
   const updateProfileMutation = useUpdateProfile();
   const changePasswordMutation = useChangePassword();
   const [isLoading, setIsLoading] = useState(false);
-  const [activeSection, setActiveSection] = useState<"info" | "password" | "reservations">(
-    () => new URLSearchParams(window.location.search).get('section') === 'reservations' ? 'reservations' : 'info',
+  const [activeSection, setActiveSection] = useState<"info" | "password" | "reservations" | "orders">(
+    () => {
+      const section = new URLSearchParams(window.location.search).get('section');
+      return section === 'reservations' || section === 'orders' ? section : 'info';
+    },
   );
 
   // Update Info Form State

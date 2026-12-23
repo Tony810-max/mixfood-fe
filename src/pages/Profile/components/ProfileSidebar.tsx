@@ -1,16 +1,17 @@
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
-import { Clock, Lock, LogOut, Shield, User } from 'lucide-react';
+import { Clock, Lock, LogOut, ReceiptText, Shield, User } from 'lucide-react';
 
 interface ProfileSidebarProps {
-  activeSection: 'info' | 'password' | 'reservations';
-  onSectionChange: (section: 'info' | 'password' | 'reservations') => void;
+  activeSection: 'info' | 'password' | 'reservations' | 'orders';
+  onSectionChange: (section: 'info' | 'password' | 'reservations' | 'orders') => void;
   onLogout: () => void;
   labels: {
     accountSettings: string;
     profileUpdateInfo: string;
     profileChangePassword: string;
     reservationsTitle: string;
+    ordersTitle: string;
     headerLogout: string;
   };
 }
@@ -68,6 +69,18 @@ export const ProfileSidebar = ({
           >
             <Clock className="mr-3 h-5 w-5" />
             <span className="font-medium">{labels.reservationsTitle}</span>
+          </Button>
+          <Button
+            variant={activeSection === "orders" ? "default" : "ghost"}
+            className={`w-full justify-start h-12 transition-all duration-300 ${
+              activeSection === "orders"
+                ? "bg-primary-gradient text-primary-foreground shadow-lg shadow-primary/25"
+                : "text-foreground hover:bg-primary/10"
+            }`}
+            onClick={() => onSectionChange("orders")}
+          >
+            <ReceiptText className="mr-3 h-5 w-5" />
+            <span className="font-medium">{labels.ordersTitle}</span>
           </Button>
           <div className="my-4 border-t border-primary/20" />
           <Button

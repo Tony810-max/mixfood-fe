@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   Bike,
   CheckCircle2,
   Loader2,
+  Mail,
   MapPin,
   Minus,
   Phone,
@@ -17,11 +18,16 @@ import {
   X,
 } from "lucide-react";
 import Footer from "@/components/layout/Footer";
+import OrderHistorySection, {
+  type ReorderLine,
+} from "@/components/order-history/OrderHistorySection";
 import Header from "@/components/layout/Header";
+import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useMenu } from "@/hooks/api/useMenu";
 import {
   onlineOrderService,
+  saveOrderToHistory,
   type CreateOnlineOrderPayload,
   type OnlineOrderFulfillment,
   type OnlineOrderResponse,
@@ -97,6 +103,7 @@ const loadStoredCart = (): CartLine[] => {
 interface CheckoutForm {
   customerName: string;
   phone: string;
+  email: string;
   fulfillment: OnlineOrderFulfillment;
   address: string;
   pickupTime: string;
@@ -105,10 +112,21 @@ interface CheckoutForm {
 
 const OnlineOrderPage = () => {
   const { lang } = useLanguage();
+  const { user } = useAuth();
   const vn = lang === "vn";
   const s = (vi: string, en: string) => (vn ? vi : en);
 
   const { data: categories, isLoading, error, refetch } = useMenu();
+  const location = useLocation();
+  const reorderState = (location.state ?? {}) as {
+    reorderNotice?: string;
+    customerName?: string;
+    phone?: string;
+    fulfillment?: OnlineOrderFulfillment;
+  };
+  const [reorderNotice, setReorderNotice] = useState<string | null>(
+    reorderState.reorderNotice ?? null,
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -128,9 +146,10 @@ const OnlineOrderPage = () => {
   const [cart, setCart] = useState<CartLine[]>(loadStoredCart);
   const [cartOpen, setCartOpen] = useState(false);
   const [form, setForm] = useState<CheckoutForm>({
-    customerName: "",
-    phone: "",
-    fulfillment: "DELIVERY",
+    customerName: reorderState.customerName ?? "",
+    phone: reorderState.phone ?? "",
+    email: "",
+    fulfillment: reorderState.fulfillment ?? "DELIVERY",
     address: "",
     pickupTime: "",
     note: "",
@@ -139,9 +158,19 @@ const OnlineOrderPage = () => {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<OnlineOrderResponse | null>(null);
+  const [placedEmail, setPlacedEmail] = useState("");
   // Reuse the idempotency key when retrying the exact same order payload;
   // any change to the payload mints a fresh key.
   const idempotencyRef = useRef<{ key: string; fingerprint: string } | null>(null);
+
+  // Prefill the confirmation email from the account, without
+  // overwriting anything the customer typed themselves.
+  const emailTouchedRef = useRef(false);
+  useEffect(() => {
+    if (user?.email && !emailTouchedRef.current) {
+      setForm((prev) => (prev.email ? prev : { ...prev, email: user.email }));
+    }
+  }, [user?.email]);
 
   useEffect(() => {
     try {
@@ -246,6 +275,37 @@ const OnlineOrderPage = () => {
   const setLineNote = (productId: number, note: string) =>
     setCart((prev) => prev.map((line) => (line.productId === productId ? { ...line, note } : line)));
 
+  /** Reorder from history: merge still-available dishes into the cart. */
+  const handleReorder = (
+    lines: ReorderLine[],
+    order: { name: string; phone: string; fulfillment: OnlineOrderFulfillment },
+  ) => {
+    setCart((prev) => {
+      const next = [...prev];
+      lines.forEach((line) => {
+        const existing = next.find((item) => item.productId === line.productId);
+        if (existing) {
+          const index = next.indexOf(existing);
+          next[index] = {
+            ...existing,
+            quantity: Math.min(MAX_QUANTITY, existing.quantity + line.quantity),
+            note: existing.note || line.note,
+          };
+        } else {
+          next.push({ ...line });
+        }
+      });
+      return next;
+    });
+    setForm((prev) => ({
+      ...prev,
+      customerName: prev.customerName || order.name,
+      phone: prev.phone || order.phone,
+      fulfillment: order.fulfillment,
+    }));
+    if (window.innerWidth < 1024) setCartOpen(true);
+  };
+
   const updateForm = <K extends keyof CheckoutForm>(field: K, value: CheckoutForm[K]) => {
     setForm((prev) => ({ ...prev, [field]: value }));
     setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
@@ -261,6 +321,12 @@ const OnlineOrderPage = () => {
       errors.phone = s(
         "Số điện thoại chưa đúng (ví dụ: 0905 473 728).",
         "Please enter a valid Vietnamese mobile number (e.g. 0905 473 728).",
+      );
+    }
+    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) {
+      errors.email = s(
+        "Email chưa đúng định dạng (ví dụ: ban@email.com).",
+        "Please enter a valid email address (e.g. you@email.com).",
       );
     }
     if (form.fulfillment === "DELIVERY" && !form.address.trim()) {
@@ -287,6 +353,7 @@ const OnlineOrderPage = () => {
     const payload: CreateOnlineOrderPayload = {
       customerName: form.customerName.trim(),
       phone: valid.phone,
+      ...(form.email.trim() ? { customerEmail: form.email.trim() } : {}),
       fulfillment: form.fulfillment,
       ...(form.fulfillment === "DELIVERY" ? { address: form.address.trim() } : {}),
       ...(form.fulfillment === "PICKUP" && form.pickupTime
@@ -310,7 +377,28 @@ const OnlineOrderPage = () => {
     setSubmitError(null);
     try {
       const order = await onlineOrderService.createOrder(payload);
+      // Keep the order on this device so guests can track/reorder it
+      // (and claim it into their account after logging in).
+      saveOrderToHistory({
+        code: order.code,
+        phone: valid.phone,
+        name: form.customerName.trim(),
+        total: order.total,
+        fulfillment: form.fulfillment,
+        createdAt:
+          typeof order.createdAt === "string" && order.createdAt
+            ? order.createdAt
+            : new Date().toISOString(),
+        items: cart.map((line) => ({
+          productId: line.productId,
+          name: vn ? line.nameVn : line.nameEn,
+          quantity: line.quantity,
+          price: line.price,
+          note: line.note.trim(),
+        })),
+      });
       setPlacedOrder(order);
+      setPlacedEmail(form.email.trim());
       setCart([]);
       setCartOpen(false);
       idempotencyRef.current = null;
@@ -454,6 +542,26 @@ const OnlineOrderPage = () => {
                 className={`${inputClass} mt-1.5`}
               />
               {fieldErrors.phone && <p role="alert" className="mt-1 text-xs text-destructive">{fieldErrors.phone}</p>}
+            </div>
+
+            <div>
+              <label htmlFor={`${idPrefix}-email`} className={labelClass}>
+                {s("Email nhận xác nhận đơn (không bắt buộc)", "Email for order confirmation (optional)")}
+              </label>
+              <input
+                id={`${idPrefix}-email`}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                value={form.email}
+                onChange={(event) => {
+                  emailTouchedRef.current = true;
+                  updateForm("email", event.target.value);
+                }}
+                placeholder="ban@email.com"
+                className={`${inputClass} mt-1.5`}
+              />
+              {fieldErrors.email && <p role="alert" className="mt-1 text-xs text-destructive">{fieldErrors.email}</p>}
             </div>
 
             <fieldset>
@@ -604,6 +712,15 @@ const OnlineOrderPage = () => {
               {placedOrder.shippingNote && (
                 <p className="pt-1 text-xs leading-5 text-muted-foreground">{placedOrder.shippingNote}</p>
               )}
+              {placedEmail && (
+                <p className="flex items-start gap-2 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">
+                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  {s(
+                    `Email xác nhận sẽ được gửi tới ${placedEmail} khi nhà hàng xác nhận đơn của bạn.`,
+                    `A confirmation email will be sent to ${placedEmail} once the restaurant confirms your order.`,
+                  )}
+                </p>
+              )}
             </div>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <button
@@ -612,6 +729,20 @@ const OnlineOrderPage = () => {
                 className="min-h-11 rounded-full bg-primary-gradient px-6 text-sm font-semibold text-white shadow-layered transition hover:opacity-95"
               >
                 {s("Đặt thêm món", "Order more")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPlacedOrder(null);
+                  requestAnimationFrame(() =>
+                    document
+                      .getElementById("lich-su-don")
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                  );
+                }}
+                className="min-h-11 rounded-full border border-border bg-card px-6 text-sm font-medium transition hover:border-primary hover:text-primary"
+              >
+                {s("Xem đơn của tôi", "View my orders")}
               </button>
               <Link
                 to={ROUTES.HOME}
@@ -647,6 +778,25 @@ const OnlineOrderPage = () => {
             </p>
           </div>
         </section>
+
+        {reorderNotice && (
+          <div className="page-container pt-6">
+            <p
+              role="status"
+              className="flex items-start justify-between gap-3 rounded-2xl border border-emerald-300/60 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100"
+            >
+              <span>{reorderNotice}</span>
+              <button
+                type="button"
+                aria-label={s("Đóng thông báo", "Dismiss")}
+                onClick={() => setReorderNotice(null)}
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-full transition hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </p>
+          </div>
+        )}
 
         <div className="page-container grid items-start gap-8 py-6 md:py-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
           <div className="min-w-0">
@@ -833,6 +983,10 @@ const OnlineOrderPage = () => {
           <aside className="surface-panel sticky top-24 hidden max-h-[calc(100dvh-7.5rem)] overflow-y-auto overscroll-contain p-5 lg:block">
             {renderCartPanel("desktop")}
           </aside>
+        </div>
+
+        <div className="page-container border-t border-border/70 py-10 md:py-14">
+          <OrderHistorySection onReorder={handleReorder} />
         </div>
       </main>
       <Footer />

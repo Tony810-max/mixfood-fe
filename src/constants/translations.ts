@@ -277,6 +277,7 @@ export const translations = {
     profilePasswordChanged: "Password changed successfully!",
     // Reservations page
     reservationsTitle: "Reservation History",
+    ordersTitle: "My Orders",
     reservationsSubtitle: "View and manage your table reservations",
     reservationsLoginRequired: "Login to view reservation history",
     reservationsLoginMessage: "You need to login to view your reservation history.",
@@ -681,6 +682,7 @@ export const translations = {
     profilePasswordChanged: "Đổi mật khẩu thành công!",
     // Reservations page
     reservationsTitle: "Lịch Sử Đặt Bàn",
+    ordersTitle: "Đơn Của Tôi",
     reservationsSubtitle: "Xem và quản lý các đặt bàn của bạn",
     reservationsLoginRequired: "Đăng nhập để xem lịch sử đặt bàn",
     reservationsLoginMessage: "Bạn cần đăng nhập để xem lịch sử đặt bàn của mình.",

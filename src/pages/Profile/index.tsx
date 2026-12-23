@@ -1,4 +1,5 @@
 import Header from "@/components/layout/Header";
+import OrderHistorySection from "@/components/order-history/OrderHistorySection";
 import { useCancelReservation } from "@/hooks/api/useReservations";
 import { useReservations } from "@/hooks/useReservations";
 import { motion } from "framer-motion";
@@ -48,6 +49,7 @@ const ProfilePage = () => {
                 profileUpdateInfo: t.profileUpdateInfo,
                 profileChangePassword: t.profileChangePassword,
                 reservationsTitle: t.reservationsTitle,
+                ordersTitle: t.ordersTitle,
                 headerLogout: t.headerLogout,
               }}
             />
@@ -111,6 +113,12 @@ const ProfilePage = () => {
                       saving: t.profileUpdating,
                     }}
                   />
+                </motion.div>
+              )}
+
+              {activeSection === "orders" && (
+                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+                  <OrderHistorySection showOrderCta />
                 </motion.div>
               )}
 
