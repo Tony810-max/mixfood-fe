@@ -1,6 +1,7 @@
 import { LucideIcon } from "lucide-react";
 import { z } from "zod";
 import { BOOKING_WINDOW, VALIDATION } from "@/constants";
+import { isAtLeastAdvanceFromVietnamNow } from "./vietnamTime";
 
 export const bookingSchema = z.object({
   name: z.string().min(2, "Tên phải có ít nhất 2 ký tự").max(50, "Tên không được quá 50 ký tự"),
@@ -19,36 +20,14 @@ export const bookingSchema = z.object({
     .max(50, "Số lượng khách tối đa 50"),
   specialRequests: z.string().max(500, "Yêu cầu đặc biệt không được quá 500 ký tự").optional(),
 }).refine((data) => {
-  // Combine date and time to create full datetime
-  const [hours, minutes] = data.time.split(':').map(Number);
-  const reservationDateTime = new Date(data.date);
-  reservationDateTime.setHours(hours, minutes, 0, 0);
-  
-  // Check if reservation is at least 30 minutes in the future
-  const now = new Date();
-  const minTime = new Date(now.getTime() + VALIDATION.MIN_ADVANCE_BOOKING_MINUTES * 60 * 1000);
-  
-  if (reservationDateTime < minTime) {
+  // Past-time lock follows the restaurant clock (Asia/Ho_Chi_Minh), not the
+  // guest browser timezone.
+  if (!isAtLeastAdvanceFromVietnamNow(data.date, data.time, VALIDATION.MIN_ADVANCE_BOOKING_MINUTES)) {
     return false;
   }
-
-  const [openingHours, openingMinutes] = BOOKING_WINDOW.OPEN.split(':').map(Number);
-  const openingTime = new Date(reservationDateTime);
-  openingTime.setHours(openingHours, openingMinutes, 0, 0);
-
-  if (reservationDateTime < openingTime) {
+  if (data.time < BOOKING_WINDOW.OPEN || data.time > BOOKING_WINDOW.LAST_BOOKING) {
     return false;
   }
-  
-  // Enforce the restaurant's final booking time.
-  const [lastBookingHours, lastBookingMinutes] = BOOKING_WINDOW.LAST_BOOKING.split(':').map(Number);
-  const lastBookingTime = new Date(reservationDateTime);
-  lastBookingTime.setHours(lastBookingHours, lastBookingMinutes, 0, 0);
-  
-  if (reservationDateTime > lastBookingTime) {
-    return false;
-  }
-  
   return true;
 }, {
   message: `Giờ đặt bàn phải trong khung ${BOOKING_WINDOW.OPEN} - ${BOOKING_WINDOW.LAST_BOOKING} và đặt trước ít nhất ${VALIDATION.MIN_ADVANCE_BOOKING_MINUTES} phút trước giờ đến`,

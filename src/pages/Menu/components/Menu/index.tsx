@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Info } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSiteCopy } from "@/components/brand/copy";
@@ -27,6 +27,52 @@ const DishPlaceholder = ({ label, className = "" }: { label: string; className?:
 
 
 /**
+ * Dish photo with branded placeholder behind it. Broken or slow images
+ * (error, or not loaded within 4s) fall back to the blank logo cover with
+ * the "image updating" label instead of a beige strip.
+ */
+const DishImage = ({ src, alt, label, className = "" }: {
+  src?: string;
+  alt: string;
+  label: string;
+  className?: string;
+}) => {
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+    setLoaded(false);
+    if (!src) return;
+    const slowTimer = window.setTimeout(() => {
+      setLoaded((isLoaded) => {
+        if (!isLoaded) setFailed(true);
+        return isLoaded;
+      });
+    }, 4000);
+    return () => window.clearTimeout(slowTimer);
+  }, [src]);
+
+  if (!src || failed) return <DishPlaceholder label={label} className={className} />;
+  return (
+    <span className={`relative block overflow-hidden ${className}`}>
+      {!loaded && <DishPlaceholder label={label} className="absolute inset-0 size-full" />}
+      <img
+        src={src}
+        alt={alt}
+        width={640}
+        height={480}
+        loading="lazy"
+        decoding="async"
+        onLoad={() => setLoaded(true)}
+        onError={() => setFailed(true)}
+        className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`}
+      />
+    </span>
+  );
+};
+
+/**
  * Prominent red pill marking a recently added dish. A plain span (not the
  * Badge component) so it stays valid phrasing content inside the card button.
  */
@@ -45,8 +91,6 @@ const MenuItemCard = ({ item, lang, index, categoryName }: {
   const copy = useSiteCopy();
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
-  const hasImage = Boolean(item.image) && !imageFailed;
   const titleRef = useRef<HTMLHeadingElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const itemName = item.name[lang] || item.name.en || item.name.vn;
@@ -70,20 +114,7 @@ const MenuItemCard = ({ item, lang, index, categoryName }: {
           className="group card-lift flex h-full w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card text-left shadow-layered hover:border-brass/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <div className="relative aspect-[4/3] w-full overflow-hidden bg-secondary">
-            {hasImage ? (
-              <img
-                src={item.image}
-                onError={() => setImageFailed(true)}
-                alt={itemName}
-                width={640}
-                height={480}
-                className="size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-[1.03]"
-                loading="lazy"
-                decoding="async"
-              />
-            ) : (
-              <DishPlaceholder label={copy.dishImagePending} className="size-full" />
-            )}
+            <DishImage src={item.image} alt={itemName} label={copy.dishImagePending} className="size-full" />
             {(isNew || !!item.tags?.length) && (
               <div className="absolute left-2 top-2 flex max-w-[calc(100%-1rem)] flex-wrap gap-1 sm:left-3 sm:top-3">
                 {isNew && <NewBadge label={t.newDishTag} />}
@@ -108,18 +139,7 @@ const MenuItemCard = ({ item, lang, index, categoryName }: {
           className="w-[calc(100%-1.5rem)] max-w-4xl gap-0 overflow-hidden rounded-2xl border-0 bg-card p-0 sm:rounded-2xl [&>button]:right-3 [&>button]:top-3 [&>button]:z-10 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center [&>button]:rounded-full [&>button]:border [&>button]:border-border [&>button]:bg-card [&>button]:opacity-100 [&>button]:shadow-sm"
         >
           <div className="grid max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto md:grid-cols-[repeat(2,minmax(0,1fr))]">
-            {hasImage ? (
-              <div className="flex items-center justify-center bg-secondary/60 p-4 md:p-6">
-                <img
-                  src={item.image}
-                  onError={() => setImageFailed(true)}
-                  alt={itemName}
-                  className="block h-auto max-h-[50dvh] w-full rounded-xl object-contain md:max-h-[70dvh]"
-                />
-              </div>
-            ) : (
-              <DishPlaceholder label={copy.dishImagePending} className="aspect-[4/3] w-full md:aspect-auto md:min-h-full" />
-            )}
+            <DishImage src={item.image} alt={itemName} label={copy.dishImagePending} className="aspect-[4/3] w-full md:aspect-auto md:min-h-full" />
             <div className="flex min-w-0 flex-col p-5 sm:p-8 md:pt-14">
               <p className="eyebrow mb-3 break-words [overflow-wrap:anywhere]">{categoryName || "Mix Food"}</p>
               <DialogTitle ref={titleRef} tabIndex={-1} className="font-serif text-2xl font-semibold leading-tight focus:outline-none sm:text-3xl">{itemName}</DialogTitle>
