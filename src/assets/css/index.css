@@ -285,3 +285,50 @@ html {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Select chevrons (dev): one custom chevron for every native <select>.
+   :not([multiple]) lifts specificity above single Tailwind utilities
+   (px-3/text-sm) so padding-right and mobile font-size always win.
+   The :not(.peer) exception is for NativeSelect (main), which renders its
+   own ChevronDown icon next to a `peer` select — without it, merging main
+   into dev would show two chevrons. */
+select:not([multiple]) {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 2.75rem;
+  padding-right: 2.5rem;
+  text-overflow: ellipsis;
+}
+
+select:not(.peer):not([multiple]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2377665c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 1rem 1rem;
+}
+
+.dark select:not(.peer):not([multiple]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b8a89c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+select::-ms-expand {
+  display: none;
+}
+
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* 16px on mobile stops iOS Safari zooming in when the picker opens. */
+@media (max-width: 767px) {
+  select:not([multiple]) {
+    font-size: 1rem;
+  }
+}
+
+/* Radix Select trigger (ui/select.tsx) is a button, not a <select>:
+   keep its tap height at 44px like the native selects. */
+button[aria-haspopup="listbox"] {
+  min-height: 2.75rem;
+}

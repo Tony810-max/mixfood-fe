@@ -14,7 +14,6 @@ import {
   ShoppingBag,
   Store,
   Trash2,
-  ChevronDown,
   X,
 } from "lucide-react";
 import Footer from "@/components/layout/Footer";
@@ -825,7 +824,7 @@ const OnlineOrderPage = () => {
                     id="online-order-category"
                     value={selectedCategory ?? ""}
                     onChange={(event) => handleCategoryChange(event.target.value)}
-                    className="min-h-11 w-full appearance-none truncate rounded-full border border-border bg-card pl-4 pr-10 text-sm font-medium text-foreground outline-none transition hover:border-primary/60 focus:border-primary focus:ring-2 focus:ring-primary/30"
+                    className="min-h-11 w-full appearance-none truncate rounded-full border border-border bg-card pl-4 pr-10 text-sm font-medium text-foreground outline-none transition hover:border-primary/60 focus:border-primary focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-55"
                   >
                     <option value="">
                       {s("Tất cả", "All")} ({orderableCategories.reduce((total, category) => total + category.items.length, 0)})
@@ -836,7 +835,6 @@ const OnlineOrderPage = () => {
                       </option>
                     ))}
                   </select>
-                  <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 </div>
               )}
             </form>

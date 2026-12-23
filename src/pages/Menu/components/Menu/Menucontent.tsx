@@ -61,7 +61,7 @@ const MenuContent = () => {
             </div>
             <label className="mt-3 block text-xs font-medium">
               {vn ? "Danh mục món ăn" : "Dish category"}
-              <select value={selectedCategory ?? ""} onChange={(event) => setSelectedCategory(event.target.value || null)} className="mt-2 min-h-11 w-full rounded-xl border border-border bg-card px-3 text-sm sm:max-w-sm">
+              <select value={selectedCategory ?? ""} onChange={(event) => setSelectedCategory(event.target.value || null)} className="mt-2 min-h-11 w-full appearance-none rounded-xl border border-border bg-card pl-3 pr-10 text-base text-foreground shadow-sm transition-[border-color,box-shadow] focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-55 md:text-sm sm:max-w-sm">
                 <option value="">{vn ? "Tất cả món" : "All dishes"}</option>
                 {categories?.map((category) => <option key={category.id} value={category.id}>{category[lang] || category.en || category.vn}</option>)}
               </select>
