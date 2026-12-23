@@ -632,8 +632,9 @@ const OnlineOrderPage = () => {
           </div>
         </section>
 
-        <div className="sticky top-16 z-30 border-b border-border/70 bg-background/95 backdrop-blur-md md:top-20">
-          <div className="page-container py-3.5">
+        <div className="page-container grid items-start gap-8 py-6 md:py-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
+          <div className="min-w-0">
+          <div className="sticky top-16 z-30 -mx-1 border-b border-border/70 bg-background/95 px-1 py-3.5 backdrop-blur-md md:top-20">
             <div className="relative sm:max-w-sm">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
@@ -677,10 +678,7 @@ const OnlineOrderPage = () => {
               </div>
             )}
           </div>
-        </div>
-
-        <div className="page-container grid items-start gap-10 py-8 md:py-12 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="min-w-0">
+          <div className="pt-6 md:pt-8">
             {isLoading ? (
               <div role="status" aria-label={s("Đang tải thực đơn…", "Loading the menu…")} className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
                 {Array.from({ length: 6 }, (_, index) => (
@@ -807,8 +805,9 @@ const OnlineOrderPage = () => {
               </div>
             )}
           </div>
+          </div>
 
-          <aside className="surface-panel sticky top-40 hidden max-h-[calc(100dvh-11rem)] overflow-y-auto p-5 lg:block">
+          <aside className="surface-panel sticky top-24 hidden max-h-[calc(100dvh-7.5rem)] overflow-y-auto overscroll-contain p-5 lg:block">
             {renderCartPanel("desktop")}
           </aside>
         </div>
