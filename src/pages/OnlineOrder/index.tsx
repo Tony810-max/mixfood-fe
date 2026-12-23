@@ -13,7 +13,7 @@ import {
   ShoppingBag,
   Store,
   Trash2,
-  Utensils,
+  ChevronDown,
   X,
 } from "lucide-react";
 import Footer from "@/components/layout/Footer";
@@ -33,6 +33,8 @@ import { ROUTES } from "@/utils/const";
 const PICKUP_ADDRESS = "K49 Nguyễn Văn Thoại, Sơn Trà, Đà Nẵng";
 const CART_STORAGE_KEY = "mixfood.online-order-cart.v1";
 const MAX_QUANTITY = 99;
+/** Production branded placeholder shown when a dish has no real photo. */
+const FALLBACK_IMAGE = "/image-blank.png";
 
 interface CartLine {
   productId: number;
@@ -109,6 +111,20 @@ const OnlineOrderPage = () => {
   const { data: categories, isLoading, error, refetch } = useMenu();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+
+  /** Bring the first results back under the sticky header after filtering. */
+  const scrollToResults = () => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => {
+      resultsRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    });
+  };
+
+  const handleCategoryChange = (value: string) => {
+    setSelectedCategory(value || null);
+    scrollToResults();
+  };
   const [cart, setCart] = useState<CartLine[]>(loadStoredCart);
   const [cartOpen, setCartOpen] = useState(false);
   const [form, setForm] = useState<CheckoutForm>({
@@ -336,13 +352,13 @@ const OnlineOrderPage = () => {
             {cart.map((line) => (
               <li key={line.productId} className="py-3">
                 <div className="flex items-start gap-3">
-                  {line.image ? (
-                    <img src={line.image} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" loading="lazy" />
-                  ) : (
-                    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-secondary text-muted-foreground">
-                      <Utensils className="h-5 w-5" />
-                    </span>
-                  )}
+                  <img
+                    src={line.image || FALLBACK_IMAGE}
+                    onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = FALLBACK_IMAGE; }}
+                    alt=""
+                    className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                    loading="lazy"
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{vn ? line.nameVn : line.nameEn}</p>
                     <p className="text-sm text-muted-foreground">{formatVnd(line.price)}</p>
@@ -635,50 +651,47 @@ const OnlineOrderPage = () => {
         <div className="page-container grid items-start gap-8 py-6 md:py-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
           <div className="min-w-0">
           <div className="sticky top-16 z-30 -mx-1 border-b border-border/70 bg-background/95 px-1 py-3.5 backdrop-blur-md md:top-20">
-            <div className="relative sm:max-w-sm">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder={s("Tìm món ăn…", "Search dishes…")}
-                aria-label={s("Tìm món ăn", "Search dishes")}
-                className="min-h-11 w-full rounded-full border border-border bg-card pl-10 pr-4 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30"
-              />
-            </div>
-            {orderableCategories.length > 0 && (
-              <div className="scrollbar-hide -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:px-0">
-                <button
-                  type="button"
-                  onClick={() => setSelectedCategory(null)}
-                  aria-pressed={selectedCategory === null}
-                  className={`min-h-9 shrink-0 rounded-full border px-4 text-sm font-medium transition ${
-                    selectedCategory === null
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground hover:border-primary/60 hover:text-foreground"
-                  }`}
-                >
-                  {s("Tất cả", "All")}
-                </button>
-                {orderableCategories.map((category) => (
-                  <button
-                    key={category.id}
-                    type="button"
-                    onClick={() => setSelectedCategory(category.id)}
-                    aria-pressed={selectedCategory === category.id}
-                    className={`min-h-9 shrink-0 rounded-full border px-4 text-sm font-medium transition ${
-                      selectedCategory === category.id
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card text-muted-foreground hover:border-primary/60 hover:text-foreground"
-                    }`}
-                  >
-                    {(vn ? category.vn : category.en) || category.en || category.vn}
-                  </button>
-                ))}
+            <form
+              className="flex flex-col gap-2.5 min-[560px]:flex-row min-[560px]:items-center"
+              onSubmit={(event) => { event.preventDefault(); scrollToResults(); }}
+            >
+              <div className="relative min-w-0 flex-1 min-[560px]:max-w-sm">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder={s("Tìm món ăn…", "Search dishes…")}
+                  aria-label={s("Tìm món ăn", "Search dishes")}
+                  className="min-h-11 w-full rounded-full border border-border bg-card pl-10 pr-4 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30"
+                />
               </div>
-            )}
+              {orderableCategories.length > 0 && (
+                <div className="relative min-w-0 min-[560px]:w-60">
+                  <label htmlFor="online-order-category" className="sr-only">
+                    {s("Danh mục món ăn", "Dish category")}
+                  </label>
+                  <select
+                    id="online-order-category"
+                    value={selectedCategory ?? ""}
+                    onChange={(event) => handleCategoryChange(event.target.value)}
+                    className="min-h-11 w-full appearance-none truncate rounded-full border border-border bg-card pl-4 pr-10 text-sm font-medium text-foreground outline-none transition hover:border-primary/60 focus:border-primary focus:ring-2 focus:ring-primary/30"
+                  >
+                    <option value="">
+                      {s("Tất cả", "All")} ({orderableCategories.reduce((total, category) => total + category.items.length, 0)})
+                    </option>
+                    {orderableCategories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {(vn ? category.vn : category.en) || category.en || category.vn} ({category.items.length})
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                </div>
+              )}
+            </form>
           </div>
-          <div className="pt-6 md:pt-8">
+          <div ref={resultsRef} className="scroll-mt-44 pt-6 md:scroll-mt-48 md:pt-8">
             {isLoading ? (
               <div role="status" aria-label={s("Đang tải thực đơn…", "Loading the menu…")} className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
                 {Array.from({ length: 6 }, (_, index) => (
@@ -750,10 +763,20 @@ const OnlineOrderPage = () => {
                             className="flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-layered"
                           >
                             {item.image ? (
-                              <img src={item.image} alt={name} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                              <img
+                                src={item.image}
+                                alt={name}
+                                loading="lazy"
+                                onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = FALLBACK_IMAGE; }}
+                                className="aspect-[4/3] w-full object-cover"
+                              />
                             ) : (
-                              <span className="grid aspect-[4/3] w-full place-items-center bg-secondary text-muted-foreground">
-                                <Utensils className="h-8 w-8" />
+                              <span className="relative block aspect-[4/3] w-full overflow-hidden bg-[#1c0f08]">
+                                <img src={FALLBACK_IMAGE} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 size-full object-cover" />
+                                <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/70 to-transparent" />
+                                <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+                                  {s("Hình ảnh đang cập nhật", "Photo coming soon")}
+                                </span>
                               </span>
                             )}
                             <div className="flex flex-1 flex-col p-3.5 md:p-4">
