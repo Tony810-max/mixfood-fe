@@ -91,7 +91,7 @@ export const VALIDATION = {
 export const BOOKING_WINDOW = {
   OPEN: "09:00",
   CLOSE: "21:50",
-  LAST_BOOKING: "21:50",
+  LAST_BOOKING: "20:50",
 } as const;
 
 // Error messages

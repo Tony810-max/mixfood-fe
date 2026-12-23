@@ -5,7 +5,7 @@ import { BOOKING_WINDOW, VALIDATION } from "@/constants";
 export const bookingSchema = z.object({
   name: z.string().min(2, "Tên phải có ít nhất 2 ký tự").max(50, "Tên không được quá 50 ký tự"),
   phone: z.string().regex(/^(0|\+84)[3-9][0-9]{8}$/, "Số điện thoại không hợp lệ"),
-  email: z.string().email("Email không hợp lệ"),
+  email: z.string().trim().email("Email không hợp lệ").optional().or(z.literal("")),
   date: z.date({
     required_error: "Vui lòng chọn ngày đặt bàn",
   }),
@@ -51,7 +51,7 @@ export const bookingSchema = z.object({
   
   return true;
 }, {
-  message: `Giờ đặt bàn phải trong khung ${BOOKING_WINDOW.OPEN} - ${BOOKING_WINDOW.LAST_BOOKING} và trước ít nhất ${VALIDATION.MIN_ADVANCE_BOOKING_MINUTES} phút`,
+  message: `Giờ đặt bàn phải trong khung ${BOOKING_WINDOW.OPEN} - ${BOOKING_WINDOW.LAST_BOOKING} và đặt trước ít nhất ${VALIDATION.MIN_ADVANCE_BOOKING_MINUTES} phút trước giờ đến`,
   path: ["time"]
 })
 

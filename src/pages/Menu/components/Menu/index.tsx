@@ -12,7 +12,19 @@ import { isComingSoonMenuItem, isNewMenuItem } from "@/utils/menu";
 import { formatPrice } from "../../utils/const";
 import TagBadge from "../TagBadge";
 
+/** Production branded placeholder shown when a dish has no real photo. */
 const FALLBACK_IMAGE = "/image-blank.png";
+
+const DishPlaceholder = ({ label, className = "" }: { label: string; className?: string }) => (
+  <span className={`relative block overflow-hidden bg-[#1c0f08] ${className}`}>
+    <img src={FALLBACK_IMAGE} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
+    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/70 to-transparent" />
+    <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+      {label}
+    </span>
+  </span>
+);
+
 
 /**
  * Prominent red pill marking a recently added dish. A plain span (not the
@@ -33,6 +45,8 @@ const MenuItemCard = ({ item, lang, index, categoryName }: {
   const copy = useSiteCopy();
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  const hasImage = Boolean(item.image) && !imageFailed;
   const titleRef = useRef<HTMLHeadingElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const itemName = item.name[lang] || item.name.en || item.name.vn;
@@ -56,16 +70,20 @@ const MenuItemCard = ({ item, lang, index, categoryName }: {
           className="group card-lift flex h-full w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card text-left shadow-layered hover:border-brass/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <div className="relative aspect-[4/3] w-full overflow-hidden bg-secondary">
-            <img
-              src={item.image || FALLBACK_IMAGE}
-              onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = FALLBACK_IMAGE; }}
-              alt={itemName}
-              width={640}
-              height={480}
-              className="size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-[1.03]"
-              loading="lazy"
-              decoding="async"
-            />
+            {hasImage ? (
+              <img
+                src={item.image}
+                onError={() => setImageFailed(true)}
+                alt={itemName}
+                width={640}
+                height={480}
+                className="size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-[1.03]"
+                loading="lazy"
+                decoding="async"
+              />
+            ) : (
+              <DishPlaceholder label={copy.dishImagePending} className="size-full" />
+            )}
             {(isNew || !!item.tags?.length) && (
               <div className="absolute left-2 top-2 flex max-w-[calc(100%-1rem)] flex-wrap gap-1 sm:left-3 sm:top-3">
                 {isNew && <NewBadge label={t.newDishTag} />}
@@ -90,14 +108,18 @@ const MenuItemCard = ({ item, lang, index, categoryName }: {
           className="w-[calc(100%-1.5rem)] max-w-4xl gap-0 overflow-hidden rounded-2xl border-0 bg-card p-0 sm:rounded-2xl [&>button]:right-3 [&>button]:top-3 [&>button]:z-10 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center [&>button]:rounded-full [&>button]:border [&>button]:border-border [&>button]:bg-card [&>button]:opacity-100 [&>button]:shadow-sm"
         >
           <div className="grid max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto md:grid-cols-[repeat(2,minmax(0,1fr))]">
-            <div className="flex items-center justify-center bg-secondary/60 p-4 md:p-6">
-              <img
-                src={item.image || FALLBACK_IMAGE}
-                onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = FALLBACK_IMAGE; }}
-                alt={itemName}
-                className="block h-auto max-h-[50dvh] w-full rounded-xl object-contain md:max-h-[70dvh]"
-              />
-            </div>
+            {hasImage ? (
+              <div className="flex items-center justify-center bg-secondary/60 p-4 md:p-6">
+                <img
+                  src={item.image}
+                  onError={() => setImageFailed(true)}
+                  alt={itemName}
+                  className="block h-auto max-h-[50dvh] w-full rounded-xl object-contain md:max-h-[70dvh]"
+                />
+              </div>
+            ) : (
+              <DishPlaceholder label={copy.dishImagePending} className="aspect-[4/3] w-full md:aspect-auto md:min-h-full" />
+            )}
             <div className="flex min-w-0 flex-col p-5 sm:p-8 md:pt-14">
               <p className="eyebrow mb-3 break-words [overflow-wrap:anywhere]">{categoryName || "Mix Food"}</p>
               <DialogTitle ref={titleRef} tabIndex={-1} className="font-serif text-2xl font-semibold leading-tight focus:outline-none sm:text-3xl">{itemName}</DialogTitle>
@@ -110,15 +132,21 @@ const MenuItemCard = ({ item, lang, index, categoryName }: {
               )}
               <span aria-hidden="true" className="brass-rule my-6 w-12" />
               <h3 className="mb-2 font-body text-sm font-semibold">{copy.aboutDish}</h3>
-              <DialogDescription className="whitespace-pre-line break-words text-sm leading-7 [overflow-wrap:anywhere]">
-                {description || copy.descriptionPending}
-              </DialogDescription>
+              {description ? (
+                <DialogDescription className="whitespace-pre-line break-words text-sm leading-7 [overflow-wrap:anywhere]">
+                  {description}
+                </DialogDescription>
+              ) : (
+                <DialogDescription className="rounded-xl border border-dashed border-border bg-secondary/50 px-4 py-3 text-sm italic leading-7 text-muted-foreground">
+                  {copy.descriptionPending}
+                </DialogDescription>
+              )}
               <div className="mb-6 mt-5 flex items-start gap-2.5 rounded-xl bg-secondary/70 p-3.5 text-xs leading-5 text-muted-foreground">
                 <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brass-strong" />
                 <p className="min-w-0 break-words">{copy.allergyNote}</p>
               </div>
               <Button asChild size="lg" className="mt-auto">
-                <Link to={ROUTES.BOOKING}>
+                <Link to={ROUTES.BOOKING} onClick={() => setOpen(false)}>
                   {copy.reserveForDish}
                   <ArrowUpRight aria-hidden="true" />
                 </Link>

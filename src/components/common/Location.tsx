@@ -7,7 +7,9 @@ import { useLanguage, useUiText } from "@/contexts/LanguageContext";
 import { INFORMATION_RESTAURANT } from "@/utils/const";
 import { Clock, MapPin, Navigation, Phone, type LucideIcon } from "lucide-react";
 
-const directionsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Mix Food ${INFORMATION_RESTAURANT.address}`)}`;
+const mapQuery = encodeURIComponent(`Mix Food, ${INFORMATION_RESTAURANT.address}`);
+const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${mapQuery}`;
+const mapEmbedUrl = `https://www.google.com/maps?q=${mapQuery}&output=embed`;
 
 const Location = () => {
   const ui = useUiText();
@@ -34,7 +36,7 @@ const Location = () => {
         <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
           <Reveal className="aspect-[4/3] overflow-hidden rounded-2xl border border-border bg-secondary shadow-layered lg:aspect-auto lg:min-h-[26rem]">
             <iframe
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1917.108723325348!2d108.23610931193348!3d16.054202099999994!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3142177d7ff847cd%3A0x304e7f27b5c56286!2sMix%20Food!5e0!3m2!1svi!2s!4v1774321341710!5m2!1svi!2s"
+              src={mapEmbedUrl}
               width="100%"
               height="100%"
               style={{ border: 0 }}

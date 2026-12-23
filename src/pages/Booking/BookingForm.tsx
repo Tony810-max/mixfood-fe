@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { QuantityStepper } from "@/components/ui/quantity-stepper"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Textarea } from "@/components/ui/textarea"
 import { useAuth } from "@/contexts/AuthContext"
@@ -17,7 +18,7 @@ import { logger } from "@/utils/logger"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { format } from "date-fns"
 import { CalendarIcon, Loader2, Mail, Phone, User, Users } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import { useNavigate } from "react-router-dom"
 import { BookingFormValues, bookingSchema } from "./utils/bookingSchema"
@@ -56,6 +57,7 @@ export const BookingForm = () => {
   const createReservation = useCreateReservation()
   const [isCalendarOpen, setIsCalendarOpen] = useState(false)
   const [minTime, setMinTime] = useState<string>(BOOKING_WINDOW.OPEN)
+  const dateTimeTriggerRef = useRef<HTMLButtonElement>(null)
 
   const form = useForm<BookingFormValues>({
     resolver: zodResolver(bookingSchema),
@@ -127,7 +129,8 @@ export const BookingForm = () => {
       setMinTime(nextMinTime)
 
       // A time that was valid for another date may be too soon today.
-      if (form.getValues('time') && form.getValues('time') < nextMinTime) {
+      const currentTime = form.getValues('time')
+      if (currentTime && (currentTime < nextMinTime || currentTime > BOOKING_WINDOW.LAST_BOOKING)) {
         form.setValue('time', '', { shouldValidate: true })
       }
     }
@@ -137,15 +140,47 @@ export const BookingForm = () => {
     const [currentHour, currentMinute] = (form.getValues('time') || minTime)
       .split(':')
       .map(Number)
-    const nextTime = toTimeString(
+    let nextTime = toTimeString(
       type === 'hour' ? value : currentHour,
       type === 'minute' ? value : currentMinute,
     )
+
+    // Picking an hour whose current minute is already past (or past the
+    // last booking) jumps to the first bookable minute in that hour
+    // instead of silently doing nothing.
+    if (type === 'hour' && (nextTime < minTime || nextTime > BOOKING_WINDOW.LAST_BOOKING)) {
+      const firstMinute = BOOKING_MINUTES.find((minute) => {
+        const candidate = toTimeString(value, minute)
+        return candidate >= minTime && candidate <= BOOKING_WINDOW.LAST_BOOKING
+      })
+      if (firstMinute === undefined) return
+      nextTime = toTimeString(value, firstMinute)
+    }
 
     if (nextTime >= minTime && nextTime <= BOOKING_WINDOW.LAST_BOOKING) {
       form.setValue('time', nextTime, { shouldValidate: true, shouldDirty: true })
     }
   }
+
+  const handleCalendarOpenChange = (open: boolean) => {
+    if (open) {
+      // Recompute against the current clock every time the picker opens,
+      // so times that have slipped into the past stay disabled.
+      const nextMinTime = minimumBookingTimeForDate(form.getValues('date'))
+      setMinTime(nextMinTime)
+      const currentTime = form.getValues('time')
+      if (currentTime && (currentTime < nextMinTime || currentTime > BOOKING_WINDOW.LAST_BOOKING)) {
+        form.setValue('time', '', { shouldValidate: true })
+      }
+      // Bring the trigger up so the picker opens below it with room to
+      // spare instead of flipping up over the name/phone fields.
+      dateTimeTriggerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+    setIsCalendarOpen(open)
+  }
+
+  const noTimesLeftToday = minTime > BOOKING_WINDOW.LAST_BOOKING
+  const requiredMark = <span aria-hidden="true" className="text-destructive">*</span>
 
   const isTimeAvailable = (hour: number, minute: number) => {
     const time = toTimeString(hour, minute)
@@ -178,12 +213,13 @@ export const BookingForm = () => {
                     <FormItem>
                       <FormLabel className="flex items-center gap-2">
                         <User className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                        {t.fullName}
+                        {t.fullName} {requiredMark}
                       </FormLabel>
                       <FormControl>
                         <Input
                           placeholder={t.fullNamePlaceholder}
                           autoComplete="name"
+                          aria-required="true"
                           {...field}
                         />
                       </FormControl>
@@ -199,7 +235,7 @@ export const BookingForm = () => {
                     <FormItem>
                       <FormLabel className="flex items-center gap-2">
                         <Phone className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                        {t.phoneNumber}
+                        {t.phoneNumber} {requiredMark}
                       </FormLabel>
                       <FormControl>
                         <Input
@@ -207,6 +243,7 @@ export const BookingForm = () => {
                           inputMode="tel"
                           autoComplete="tel"
                           placeholder={t.phonePlaceholder}
+                          aria-required="true"
                           {...field}
                         />
                       </FormControl>
@@ -223,7 +260,7 @@ export const BookingForm = () => {
                   <FormItem>
                     <FormLabel className="flex items-center gap-2">
                       <Mail className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                      {t.email}
+                      {t.email} <span className="font-normal text-muted-foreground">({t.bookingOptional})</span>
                     </FormLabel>
                     <FormControl>
                       <Input
@@ -252,12 +289,13 @@ export const BookingForm = () => {
                       <FormItem className="flex flex-col">
                         <FormLabel className="flex items-center gap-2">
                           <CalendarIcon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                          {t.dateTime}
+                          {t.dateTime} {requiredMark}
                         </FormLabel>
-                        <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+                        <Popover open={isCalendarOpen} onOpenChange={handleCalendarOpenChange}>
                           <PopoverTrigger asChild>
                             <FormControl>
                               <Button
+                                ref={dateTimeTriggerRef}
                                 variant="outline"
                                 className={cn(
                                   "h-11 w-full justify-start bg-card pl-3.5 text-left font-normal tabular-nums hover:bg-accent",
@@ -273,7 +311,7 @@ export const BookingForm = () => {
                               </Button>
                             </FormControl>
                           </PopoverTrigger>
-                          <PopoverContent className="w-auto max-w-[calc(100vw-2rem)] p-0" align="start">
+                          <PopoverContent side="bottom" avoidCollisions={false} sideOffset={8} className="max-h-[calc(100dvh-6rem)] w-auto max-w-[calc(100vw-2rem)] overflow-y-auto p-0" align="start">
                             <div className="sm:flex">
                               <Calendar
                                 mode="single"
@@ -294,7 +332,9 @@ export const BookingForm = () => {
                                 }}
                               />
                               <div className="flex border-t border-border sm:h-[330px] sm:border-l sm:border-t-0">
-                                <ScrollArea className="w-1/2 sm:w-20">
+                                <div className="flex w-1/2 flex-col sm:w-20">
+                                  <p className="border-b border-border px-2 py-1.5 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.bookingHour}</p>
+                                <ScrollArea className="flex-1">
                                   <div className="flex gap-1 p-2 sm:flex-col">
                                     {BOOKING_HOURS.map((hour) => {
                                       const isSelected = selectedTime?.startsWith(`${String(hour).padStart(2, '0')}:`)
@@ -308,7 +348,10 @@ export const BookingForm = () => {
                                   </div>
                                   <ScrollBar orientation="horizontal" className="sm:hidden" />
                                 </ScrollArea>
-                                <ScrollArea className="w-1/2 sm:w-20">
+                                </div>
+                                <div className="flex w-1/2 flex-col border-l border-border sm:w-20">
+                                  <p className="border-b border-border px-2 py-1.5 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.bookingMinute}</p>
+                                <ScrollArea className="flex-1">
                                   <div className="flex gap-1 p-2 sm:flex-col">
                                     {BOOKING_MINUTES.map((minute) => {
                                       const hour = Number((selectedTime || minTime).slice(0, 2))
@@ -322,9 +365,13 @@ export const BookingForm = () => {
                                   </div>
                                   <ScrollBar orientation="horizontal" className="sm:hidden" />
                                 </ScrollArea>
+                                </div>
                               </div>
                             </div>
-                            <div className="flex items-center justify-end border-t border-border p-2">
+                            <div className="flex items-center justify-between gap-3 border-t border-border p-2">
+                              <p className="px-1 text-xs text-muted-foreground" role={noTimesLeftToday ? "alert" : undefined}>
+                                {noTimesLeftToday ? t.bookingNoTimesToday : t.bookingTimeScrollHint}
+                              </p>
                               <Button type="button" size="sm" onClick={() => setIsCalendarOpen(false)}>
                                 {t.bookingDone}
                               </Button>
@@ -356,19 +403,28 @@ export const BookingForm = () => {
                     <FormItem>
                       <FormLabel className="flex items-center gap-2">
                         <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                        {t.numberOfGuests}
+                        {t.numberOfGuests} {requiredMark}
                       </FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          inputMode="numeric"
-                          min="1"
-                          max="50"
-                          className="tabular-nums"
-                          placeholder={t.bookingGuestsPlaceholder}
-                          {...field}
+                      <div className="flex items-center gap-3">
+                        <QuantityStepper
+                          value={Number(field.value) || 1}
+                          onChange={(value) => field.onChange(value)}
+                          min={1}
+                          max={50}
                         />
-                      </FormControl>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            inputMode="numeric"
+                            min="1"
+                            max="50"
+                            aria-required="true"
+                            className="w-24 tabular-nums"
+                            placeholder={t.bookingGuestsPlaceholder}
+                            {...field}
+                          />
+                        </FormControl>
+                      </div>
                       <FormMessage />
                     </FormItem>
                   )}

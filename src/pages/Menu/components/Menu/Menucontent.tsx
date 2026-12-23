@@ -102,7 +102,7 @@ const MenuContent = () => {
               </div>
             </div>
             <p aria-live="polite" className="sr-only sm:not-sr-only sm:mt-2 sm:text-xs sm:text-muted-foreground">
-              {isLoading ? t.menuLoading : error ? t.menuLoadError : <><span className="font-semibold tabular-nums text-foreground">{count}</span> {copy.dishesCount}</>}
+              {isLoading ? t.menuLoading : error ? t.menuLoadError : <><span className="font-semibold tabular-nums text-foreground">{count}</span>{" "}{copy.dishesCount}</>}
             </p>
           </div>
         </div>

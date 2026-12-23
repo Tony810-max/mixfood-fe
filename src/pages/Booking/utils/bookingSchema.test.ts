@@ -19,12 +19,16 @@ const validBooking = (time: string) => ({
 });
 
 describe('bookingSchema operating hours', () => {
-  it.each(['09:00', '21:50'])('accepts boundary time %s', (time) => {
+  it.each(['09:00', '20:50'])('accepts boundary time %s', (time) => {
     expect(bookingSchema.safeParse(validBooking(time)).success).toBe(true);
   });
 
-  it.each(['08:59', '21:51'])('rejects time outside operating hours: %s', (time) => {
+  it.each(['08:59', '20:55', '21:50'])('rejects time outside operating hours: %s', (time) => {
     expect(bookingSchema.safeParse(validBooking(time)).success).toBe(false);
+  });
+
+  it('accepts an empty optional email', () => {
+    expect(bookingSchema.safeParse({ ...validBooking('18:00'), email: '' }).success).toBe(true);
   });
 
   it.each(['', '9:00', '12:60', 'invalid'])('rejects malformed time: %s', (time) => {

@@ -11,9 +11,9 @@ const LanguageContext = createContext<{
   setLang: (l: Language) => void;
   t: (typeof translations)["en"];
 }>({
-  lang: "en",
+  lang: "vn",
   setLang: () => {},
-  t: translations.en,
+  t: translations.vn,
 });
 
 export const useLanguage = () => useContext(LanguageContext);
@@ -36,7 +36,8 @@ const setCookie = (name: string, value: string, days = 365) => {
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   const [lang, setLangState] = useState<Language>(() => {
     const saved = getCookie("lang");
-    return saved === "vn" || saved === 'vi' ? "vn" : "en";
+    // Vietnamese is the default for new visitors; a saved choice wins.
+    return saved === "en" ? "en" : "vn";
   });
 
   const setLang = (l: Language) => {

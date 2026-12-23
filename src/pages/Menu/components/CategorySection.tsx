@@ -47,7 +47,7 @@ const CategorySection = ({
         </h2>
         <span aria-hidden="true" className="h-px min-w-4 flex-1 bg-brass/50" />
         <span className="shrink-0 rounded-full border border-border bg-card px-3 py-1 text-xs tabular-nums text-muted-foreground md:text-sm">
-          {category.items.length} {t.menuItems}
+          {`${category.items.length} ${t.menuItems}`}
         </span>
       </Reveal>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 md:gap-5 xl:grid-cols-4 xl:gap-6">
