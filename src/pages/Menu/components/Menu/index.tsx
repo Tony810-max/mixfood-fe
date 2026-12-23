@@ -71,12 +71,13 @@ const MenuItemCard = ({ item, lang, index, categoryName }: {
           className="w-[calc(100%-1.5rem)] max-w-4xl gap-0 overflow-hidden rounded-3xl border-0 bg-card p-0 sm:rounded-3xl [&>button]:right-3 [&>button]:top-3 [&>button]:z-10 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center [&>button]:rounded-full [&>button]:border [&>button]:border-border [&>button]:bg-card [&>button]:opacity-100 [&>button]:shadow-sm"
         >
           <div className="grid max-h-[calc(100dvh-2rem)] overflow-y-auto md:grid-cols-2">
-            <div className="flex items-center justify-center bg-secondary/50 p-4 md:p-6">
+            <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#1c0f08] md:aspect-auto md:min-h-full">
+              <img src="/image-blank.png" alt="" aria-hidden="true" className="absolute inset-0 size-full object-cover" />
               <img
                 src={item.image || "/image-blank.png"}
                 onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "/image-blank.png"; }}
                 alt={itemName}
-                className="block h-auto max-h-[50dvh] w-full rounded-2xl object-contain md:max-h-[70dvh]"
+                className="absolute inset-0 size-full object-cover"
               />
             </div>
             <div className="flex flex-col p-5 sm:p-8 md:pt-14">

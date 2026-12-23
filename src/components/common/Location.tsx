@@ -33,8 +33,7 @@ const Location = () => {
             className="rounded-2xl overflow-hidden shadow-layered aspect-[4/3]"
           >
             <iframe
-              src="
-              https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1917.108723325348!2d108.23610931193348!3d16.054202099999994!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3142177d7ff847cd%3A0x304e7f27b5c56286!2sMix%20Food!5e0!3m2!1svi!2s!4v1774321341710!5m2!1svi!2s"
+              src="https://www.google.com/maps?q=K49%20Nguy%E1%BB%85n%20V%C4%83n%20Tho%E1%BA%A1i%2C%20An%20H%E1%BA%A3i%2C%20%C4%90%C3%A0%20N%E1%BA%B5ng&output=embed"
               width="100%"
               height="100%"
               style={{ border: 0 }}

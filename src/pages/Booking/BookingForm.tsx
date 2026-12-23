@@ -20,21 +20,10 @@ import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { useNavigate } from "react-router-dom"
 import { BookingFormValues, bookingSchema } from "./utils/bookingSchema"
+import { isPastVietnamDate, minimumBookingTimeForDate as vnMinimumBookingTime, vietnamToday } from "./utils/vietnamTime"
 
-const minimumBookingTimeForDate = (date: Date) => {
-  const selectedDate = new Date(date)
-  selectedDate.setHours(0, 0, 0, 0)
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
-  if (selectedDate.getTime() !== today.getTime()) return BOOKING_WINDOW.OPEN
-
-  const minimumDateTime = new Date(
-    Date.now() + VALIDATION.MIN_ADVANCE_BOOKING_MINUTES * 60 * 1000,
-  )
-  const time = `${String(minimumDateTime.getHours()).padStart(2, '0')}:${String(minimumDateTime.getMinutes()).padStart(2, '0')}`
-  return time < BOOKING_WINDOW.OPEN ? BOOKING_WINDOW.OPEN : time
-}
+const minimumBookingTimeForDate = (date: Date) =>
+  vnMinimumBookingTime(date, BOOKING_WINDOW.OPEN, VALIDATION.MIN_ADVANCE_BOOKING_MINUTES)
 
 const BOOKING_HOURS = Array.from(
   { length: Number(BOOKING_WINDOW.LAST_BOOKING.slice(0, 2)) - Number(BOOKING_WINDOW.OPEN.slice(0, 2)) + 1 },
@@ -60,7 +49,7 @@ export const BookingForm = () => {
       name: user?.name || "",
       phone: user?.phone || "",
       email: user?.email || "",
-      date: new Date(),
+      date: vietnamToday(),
       guests: 1, // Number to match schema transformation
       specialRequests: "",
     },
@@ -246,11 +235,7 @@ export const BookingForm = () => {
                             mode="single"
                             selected={field.value}
                             onSelect={handleDateSelect}
-                            disabled={(date) => {
-                              const today = new Date()
-                              today.setHours(0, 0, 0, 0)
-                              return date < today
-                            }}
+                            disabled={(date) => isPastVietnamDate(date)}
                             initialFocus
                             className="rounded-lg border-amber-200"
                             classNames={{
