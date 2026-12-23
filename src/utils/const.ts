@@ -1,6 +1,7 @@
 export const ROUTES = {
   HOME: "/",
   MENU: "/menu",
+  ONLINE_ORDER: "/dat-mon",
   RESERVE: "/booking",
   BOOKING: "/booking",
   BOOKING_SUCCESS: "/booking/success",

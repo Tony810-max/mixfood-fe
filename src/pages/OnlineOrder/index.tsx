@@ -1,0 +1,861 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  Bike,
+  CheckCircle2,
+  Loader2,
+  MapPin,
+  Minus,
+  Phone,
+  Plus,
+  RotateCcw,
+  Search,
+  ShoppingBag,
+  Store,
+  Trash2,
+  Utensils,
+  X,
+} from "lucide-react";
+import Footer from "@/components/layout/Footer";
+import Header from "@/components/layout/Header";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { useMenu } from "@/hooks/api/useMenu";
+import {
+  onlineOrderService,
+  type CreateOnlineOrderPayload,
+  type OnlineOrderFulfillment,
+  type OnlineOrderResponse,
+} from "@/services/online-order.service";
+import type { MenuItem } from "@/types";
+import { ROUTES } from "@/utils/const";
+
+/** Canonical pickup address (shown to customers choosing "Tới lấy"). */
+const PICKUP_ADDRESS = "K49 Nguyễn Văn Thoại, Sơn Trà, Đà Nẵng";
+const CART_STORAGE_KEY = "mixfood.online-order-cart.v1";
+const MAX_QUANTITY = 99;
+
+interface CartLine {
+  productId: number;
+  nameVn: string;
+  nameEn: string;
+  price: number;
+  image: string | null;
+  quantity: number;
+  note: string;
+}
+
+const formatVnd = (value: number) =>
+  new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value);
+
+/** Diacritic-insensitive search, same approach as the Menu page. */
+const normalizeSearch = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** Vietnamese mobile numbers: 0xxxxxxxxx or +84xxxxxxxxx. Returns 0-form or null. */
+const normalizeVnPhone = (raw: string): string | null => {
+  const compact = raw.replace(/[\s.\-()]/g, "");
+  const match = compact.match(/^(?:\+84|84|0)([35789]\d{8})$/);
+  return match ? `0${match[1]}` : null;
+};
+
+const loadStoredCart = (): CartLine[] => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) ?? "[]") as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (line): line is CartLine =>
+        typeof line === "object" &&
+        line !== null &&
+        typeof (line as CartLine).productId === "number" &&
+        typeof (line as CartLine).price === "number" &&
+        (line as CartLine).price > 0 &&
+        typeof (line as CartLine).quantity === "number" &&
+        (line as CartLine).quantity > 0,
+    ).map((line) => ({
+      productId: line.productId,
+      nameVn: String(line.nameVn ?? ""),
+      nameEn: String(line.nameEn ?? ""),
+      price: line.price,
+      image: typeof line.image === "string" ? line.image : null,
+      quantity: Math.min(MAX_QUANTITY, Math.floor(line.quantity)),
+      note: String(line.note ?? ""),
+    }));
+  } catch {
+    return [];
+  }
+};
+
+interface CheckoutForm {
+  customerName: string;
+  phone: string;
+  fulfillment: OnlineOrderFulfillment;
+  address: string;
+  pickupTime: string;
+  note: string;
+}
+
+const OnlineOrderPage = () => {
+  const { lang } = useLanguage();
+  const vn = lang === "vn";
+  const s = (vi: string, en: string) => (vn ? vi : en);
+
+  const { data: categories, isLoading, error, refetch } = useMenu();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [cart, setCart] = useState<CartLine[]>(loadStoredCart);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [form, setForm] = useState<CheckoutForm>({
+    customerName: "",
+    phone: "",
+    fulfillment: "DELIVERY",
+    address: "",
+    pickupTime: "",
+    note: "",
+  });
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof CheckoutForm, string>>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [placedOrder, setPlacedOrder] = useState<OnlineOrderResponse | null>(null);
+  // Reuse the idempotency key when retrying the exact same order payload;
+  // any change to the payload mints a fresh key.
+  const idempotencyRef = useRef<{ key: string; fingerprint: string } | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    } catch {
+      // Storage full/blocked: cart still works for this session.
+    }
+  }, [cart]);
+
+  // Once the menu loads, refresh stored cart lines against it (current
+  // name/price/image) and drop dishes that are no longer orderable.
+  const menuSyncedRef = useRef(false);
+  useEffect(() => {
+    if (!categories || menuSyncedRef.current) return;
+    menuSyncedRef.current = true;
+    const byId = new Map<number, MenuItem>();
+    categories.forEach((category) =>
+      category.items.forEach((item) => {
+        if (item.price > 0) byId.set(item.id, item);
+      }),
+    );
+    if (byId.size === 0) return;
+    setCart((prev) =>
+      prev.flatMap((line) => {
+        const item = byId.get(line.productId);
+        if (!item) return [];
+        return [{
+          ...line,
+          nameVn: item.name.vn || item.name.en,
+          nameEn: item.name.en || item.name.vn,
+          price: item.price,
+          image: item.image,
+        }];
+      }),
+    );
+  }, [categories]);
+
+  const orderableCategories = useMemo(
+    () =>
+      (categories ?? [])
+        .map((category) => ({ ...category, items: category.items.filter((item) => item.price > 0) }))
+        .filter((category) => category.items.length > 0),
+    [categories],
+  );
+
+  const visibleCategories = useMemo(() => {
+    const query = normalizeSearch(searchQuery);
+    return orderableCategories
+      .filter((category) => !selectedCategory || category.id === selectedCategory)
+      .map((category) => ({
+        ...category,
+        items: category.items.filter(
+          (item) =>
+            !query ||
+            normalizeSearch(item.name.vn).includes(query) ||
+            normalizeSearch(item.name.en).includes(query),
+        ),
+      }))
+      .filter((category) => category.items.length > 0);
+  }, [orderableCategories, searchQuery, selectedCategory]);
+
+  const cartCount = cart.reduce((total, line) => total + line.quantity, 0);
+  const subtotal = cart.reduce((total, line) => total + line.price * line.quantity, 0);
+  const quantityOf = (productId: number) =>
+    cart.find((line) => line.productId === productId)?.quantity ?? 0;
+
+  const addToCart = (item: MenuItem) =>
+    setCart((prev) => {
+      const existing = prev.find((line) => line.productId === item.id);
+      if (existing) {
+        return prev.map((line) =>
+          line.productId === item.id
+            ? { ...line, quantity: Math.min(MAX_QUANTITY, line.quantity + 1) }
+            : line,
+        );
+      }
+      return [
+        ...prev,
+        {
+          productId: item.id,
+          nameVn: item.name.vn || item.name.en,
+          nameEn: item.name.en || item.name.vn,
+          price: item.price,
+          image: item.image,
+          quantity: 1,
+          note: "",
+        },
+      ];
+    });
+
+  const setQuantity = (productId: number, quantity: number) =>
+    setCart((prev) =>
+      quantity <= 0
+        ? prev.filter((line) => line.productId !== productId)
+        : prev.map((line) =>
+            line.productId === productId
+              ? { ...line, quantity: Math.min(MAX_QUANTITY, quantity) }
+              : line,
+          ),
+    );
+
+  const setLineNote = (productId: number, note: string) =>
+    setCart((prev) => prev.map((line) => (line.productId === productId ? { ...line, note } : line)));
+
+  const updateForm = <K extends keyof CheckoutForm>(field: K, value: CheckoutForm[K]) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+  };
+
+  const validate = (): { phone: string } | null => {
+    const errors: Partial<Record<keyof CheckoutForm, string>> = {};
+    if (!form.customerName.trim()) {
+      errors.customerName = s("Vui lòng nhập họ tên.", "Please enter your name.");
+    }
+    const phone = normalizeVnPhone(form.phone);
+    if (!phone) {
+      errors.phone = s(
+        "Số điện thoại chưa đúng (ví dụ: 0905 473 728).",
+        "Please enter a valid Vietnamese mobile number (e.g. 0905 473 728).",
+      );
+    }
+    if (form.fulfillment === "DELIVERY" && !form.address.trim()) {
+      errors.address = s("Vui lòng nhập địa chỉ giao hàng.", "Please enter the delivery address.");
+    }
+    if (form.fulfillment === "PICKUP" && form.pickupTime) {
+      const when = new Date(form.pickupTime).getTime();
+      if (Number.isNaN(when) || when < Date.now() - 5 * 60_000) {
+        errors.pickupTime = s(
+          "Thời gian lấy món cần ở tương lai.",
+          "Pickup time needs to be in the future.",
+        );
+      }
+    }
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0 && phone ? { phone } : null;
+  };
+
+  const submitOrder = async () => {
+    if (submitting || cart.length === 0) return;
+    const valid = validate();
+    if (!valid) return;
+
+    const payload: CreateOnlineOrderPayload = {
+      customerName: form.customerName.trim(),
+      phone: valid.phone,
+      fulfillment: form.fulfillment,
+      ...(form.fulfillment === "DELIVERY" ? { address: form.address.trim() } : {}),
+      ...(form.fulfillment === "PICKUP" && form.pickupTime
+        ? { pickupTime: new Date(form.pickupTime).toISOString() }
+        : {}),
+      ...(form.note.trim() ? { note: form.note.trim() } : {}),
+      items: cart.map((line) => ({
+        productId: line.productId,
+        quantity: line.quantity,
+        ...(line.note.trim() ? { note: line.note.trim() } : {}),
+      })),
+    };
+
+    const fingerprint = JSON.stringify(payload);
+    if (!idempotencyRef.current || idempotencyRef.current.fingerprint !== fingerprint) {
+      idempotencyRef.current = { key: crypto.randomUUID(), fingerprint };
+    }
+    payload.idempotencyKey = idempotencyRef.current.key;
+
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const order = await onlineOrderService.createOrder(payload);
+      setPlacedOrder(order);
+      setCart([]);
+      setCartOpen(false);
+      idempotencyRef.current = null;
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      setSubmitError(
+        message && !/network|failed|timeout/i.test(message)
+          ? message
+          : s(
+              "Chưa gửi được đơn. Giỏ hàng của bạn vẫn được giữ nguyên — vui lòng thử lại, hoặc gọi 0905 473 728 để đặt món.",
+              "We could not send your order. Your cart is kept as-is — please try again, or call 0905 473 728 to order.",
+            ),
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const inputClass =
+    "min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30";
+  const labelClass = "block text-sm font-medium text-foreground";
+
+  const renderCartPanel = (idPrefix: string) => (
+    <div className="flex flex-col gap-5">
+      <h2 className="flex items-center gap-2 font-serif text-xl font-semibold">
+        <ShoppingBag className="h-5 w-5 text-primary" />
+        {s("Giỏ hàng của bạn", "Your cart")}
+        {cartCount > 0 && <span className="text-sm font-normal text-muted-foreground">({cartCount})</span>}
+      </h2>
+
+      {cart.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+          {s("Giỏ đang trống. Chọn món bạn thích rồi bấm “Thêm”.", "Your cart is empty. Pick a dish and tap “Add”.")}
+        </p>
+      ) : (
+        <>
+          <ul className="divide-y divide-border/70">
+            {cart.map((line) => (
+              <li key={line.productId} className="py-3">
+                <div className="flex items-start gap-3">
+                  {line.image ? (
+                    <img src={line.image} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" loading="lazy" />
+                  ) : (
+                    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-secondary text-muted-foreground">
+                      <Utensils className="h-5 w-5" />
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{vn ? line.nameVn : line.nameEn}</p>
+                    <p className="text-sm text-muted-foreground">{formatVnd(line.price)}</p>
+                    <div className="mt-2 flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label={s("Giảm số lượng", "Decrease quantity")}
+                        onClick={() => setQuantity(line.productId, line.quantity - 1)}
+                        className="grid h-8 w-8 place-items-center rounded-full border border-border bg-background transition hover:border-primary hover:text-primary"
+                      >
+                        <Minus className="h-4 w-4" />
+                      </button>
+                      <span className="min-w-6 text-center text-sm font-semibold" aria-live="polite">{line.quantity}</span>
+                      <button
+                        type="button"
+                        aria-label={s("Tăng số lượng", "Increase quantity")}
+                        onClick={() => setQuantity(line.productId, line.quantity + 1)}
+                        className="grid h-8 w-8 place-items-center rounded-full border border-border bg-background transition hover:border-primary hover:text-primary"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={s("Xoá món khỏi giỏ", "Remove from cart")}
+                        onClick={() => setQuantity(line.productId, 0)}
+                        className="ml-1 grid h-8 w-8 place-items-center rounded-full text-muted-foreground transition hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                      <span className="ml-auto text-sm font-semibold">{formatVnd(line.price * line.quantity)}</span>
+                    </div>
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  value={line.note}
+                  onChange={(event) => setLineNote(line.productId, event.target.value)}
+                  placeholder={s("Ghi chú cho món (ít cay, không hành…)", "Note for this dish (less spicy, no onion…)")}
+                  aria-label={s("Ghi chú cho món", "Note for this dish")}
+                  className="mt-2 min-h-9 w-full rounded-lg border border-border/70 bg-background px-2.5 text-xs outline-none transition focus:border-primary"
+                />
+              </li>
+            ))}
+          </ul>
+
+          <div className="space-y-1.5 border-t border-border pt-4 text-sm">
+            <p className="flex justify-between">
+              <span className="text-muted-foreground">{s("Tạm tính", "Subtotal")}</span>
+              <span className="font-semibold">{formatVnd(subtotal)}</span>
+            </p>
+            <p className="text-xs leading-5 text-muted-foreground">
+              {form.fulfillment === "DELIVERY"
+                ? s(
+                    "Phí giao hàng: nhân viên sẽ xác nhận qua điện thoại. Bạn thanh toán COD (tiền mặt/chuyển khoản) khi nhận món.",
+                    "Delivery fee: staff will confirm by phone. Pay COD (cash/transfer) when your food arrives.",
+                  )
+                : s("Thanh toán khi tới lấy món tại quán.", "Pay when you pick up your order at the restaurant.")}
+            </p>
+          </div>
+
+          <form
+            className="space-y-4"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submitOrder();
+            }}
+          >
+            <div>
+              <label htmlFor={`${idPrefix}-name`} className={labelClass}>{s("Họ tên *", "Your name *")}</label>
+              <input
+                id={`${idPrefix}-name`}
+                type="text"
+                autoComplete="name"
+                value={form.customerName}
+                onChange={(event) => updateForm("customerName", event.target.value)}
+                placeholder={s("Ví dụ: Nguyễn Văn A", "e.g. Nguyen Van A")}
+                className={`${inputClass} mt-1.5`}
+              />
+              {fieldErrors.customerName && <p role="alert" className="mt-1 text-xs text-destructive">{fieldErrors.customerName}</p>}
+            </div>
+
+            <div>
+              <label htmlFor={`${idPrefix}-phone`} className={labelClass}>{s("Số điện thoại *", "Phone number *")}</label>
+              <input
+                id={`${idPrefix}-phone`}
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={form.phone}
+                onChange={(event) => updateForm("phone", event.target.value)}
+                placeholder="0905 473 728"
+                className={`${inputClass} mt-1.5`}
+              />
+              {fieldErrors.phone && <p role="alert" className="mt-1 text-xs text-destructive">{fieldErrors.phone}</p>}
+            </div>
+
+            <fieldset>
+              <legend className={labelClass}>{s("Hình thức nhận món", "How would you like to receive it?")}</legend>
+              <div className="mt-1.5 grid grid-cols-2 gap-2" role="radiogroup">
+                {(
+                  [
+                    { value: "DELIVERY", icon: Bike, vi: "Giao hàng COD", en: "Delivery (COD)" },
+                    { value: "PICKUP", icon: Store, vi: "Tới lấy", en: "Pick up" },
+                  ] as const
+                ).map(({ value, icon: Icon, vi, en }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={form.fulfillment === value}
+                    onClick={() => updateForm("fulfillment", value)}
+                    className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium transition ${
+                      form.fulfillment === value
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border bg-background text-muted-foreground hover:border-primary/60"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {s(vi, en)}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            {form.fulfillment === "DELIVERY" ? (
+              <div>
+                <label htmlFor={`${idPrefix}-address`} className={labelClass}>{s("Địa chỉ giao hàng *", "Delivery address *")}</label>
+                <textarea
+                  id={`${idPrefix}-address`}
+                  rows={2}
+                  autoComplete="street-address"
+                  value={form.address}
+                  onChange={(event) => updateForm("address", event.target.value)}
+                  placeholder={s("Số nhà, đường, phường/quận, Đà Nẵng", "House number, street, district, Da Nang")}
+                  className={`${inputClass} mt-1.5 py-2.5`}
+                />
+                {fieldErrors.address && <p role="alert" className="mt-1 text-xs text-destructive">{fieldErrors.address}</p>}
+                <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                  {s(
+                    "Phí ship sẽ được nhân viên xác nhận qua điện thoại trước khi giao. Thanh toán COD khi nhận món.",
+                    "Staff will confirm the delivery fee by phone before sending. Pay COD on arrival.",
+                  )}
+                </p>
+              </div>
+            ) : (
+              <div>
+                <label htmlFor={`${idPrefix}-pickup`} className={labelClass}>
+                  {s("Thời gian tới lấy (để trống = sớm nhất có thể)", "Pickup time (leave empty for ASAP)")}
+                </label>
+                <input
+                  id={`${idPrefix}-pickup`}
+                  type="datetime-local"
+                  value={form.pickupTime}
+                  onChange={(event) => updateForm("pickupTime", event.target.value)}
+                  className={`${inputClass} mt-1.5`}
+                />
+                {fieldErrors.pickupTime && <p role="alert" className="mt-1 text-xs text-destructive">{fieldErrors.pickupTime}</p>}
+                <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-5 text-muted-foreground">
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                  {s(`Lấy món tại Mix Food: ${PICKUP_ADDRESS}`, `Pick up at Mix Food: ${PICKUP_ADDRESS}`)}
+                </p>
+              </div>
+            )}
+
+            <div>
+              <label htmlFor={`${idPrefix}-note`} className={labelClass}>{s("Ghi chú thêm", "Order note")}</label>
+              <textarea
+                id={`${idPrefix}-note`}
+                rows={2}
+                value={form.note}
+                onChange={(event) => updateForm("note", event.target.value)}
+                placeholder={s("Ví dụ: giao trước 12h, gọi khi tới nơi…", "e.g. deliver before noon, call on arrival…")}
+                className={`${inputClass} mt-1.5 py-2.5`}
+              />
+            </div>
+
+            {submitError && (
+              <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-3 text-sm leading-6 text-destructive">
+                {submitError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary-gradient px-5 text-sm font-semibold text-white shadow-layered transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  {s("Đang gửi đơn…", "Sending your order…")}
+                </>
+              ) : (
+                s(`Đặt món · ${formatVnd(subtotal)}`, `Place order · ${formatVnd(subtotal)}`)
+              )}
+            </button>
+            <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+              <Phone className="h-3.5 w-3.5" />
+              {s("Nhân viên sẽ gọi lại để xác nhận đơn.", "Staff will call you back to confirm the order.")}
+            </p>
+          </form>
+        </>
+      )}
+    </div>
+  );
+
+  if (placedOrder) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <main className="page-container pt-16 md:pt-20">
+          <section className="mx-auto max-w-xl py-14 text-center md:py-20">
+            <CheckCircle2 className="mx-auto h-16 w-16 text-primary" />
+            <h1 className="mt-5 font-serif text-3xl font-semibold md:text-4xl">
+              {s("Đã nhận đơn của bạn!", "We received your order!")}
+            </h1>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground md:text-base">
+              {s(
+                "Nhân viên Mix Food sẽ gọi điện xác nhận đơn trong ít phút. Vui lòng giữ điện thoại bên mình nhé.",
+                "Mix Food staff will call to confirm your order within a few minutes. Please keep your phone nearby.",
+              )}
+            </p>
+            <div className="surface-panel mt-8 space-y-2.5 px-6 py-6 text-left text-sm">
+              <p className="flex justify-between gap-4">
+                <span className="text-muted-foreground">{s("Mã đơn", "Order code")}</span>
+                <span className="font-bold tracking-wide">{placedOrder.code}</span>
+              </p>
+              <p className="flex justify-between gap-4">
+                <span className="text-muted-foreground">{s("Tạm tính", "Subtotal")}</span>
+                <span className="font-semibold">{formatVnd(placedOrder.subtotal)}</span>
+              </p>
+              {typeof placedOrder.shippingFee === "number" && placedOrder.shippingFee > 0 && (
+                <p className="flex justify-between gap-4">
+                  <span className="text-muted-foreground">{s("Phí giao hàng", "Delivery fee")}</span>
+                  <span className="font-semibold">{formatVnd(placedOrder.shippingFee)}</span>
+                </p>
+              )}
+              <p className="flex justify-between gap-4 border-t border-border pt-2.5 text-base">
+                <span className="font-medium">{s("Tổng cộng", "Total")}</span>
+                <span className="font-bold text-primary">{formatVnd(placedOrder.total)}</span>
+              </p>
+              {placedOrder.shippingNote && (
+                <p className="pt-1 text-xs leading-5 text-muted-foreground">{placedOrder.shippingNote}</p>
+              )}
+            </div>
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => setPlacedOrder(null)}
+                className="min-h-11 rounded-full bg-primary-gradient px-6 text-sm font-semibold text-white shadow-layered transition hover:opacity-95"
+              >
+                {s("Đặt thêm món", "Order more")}
+              </button>
+              <Link
+                to={ROUTES.HOME}
+                className="grid min-h-11 place-items-center rounded-full border border-border bg-card px-6 text-sm font-medium transition hover:border-primary hover:text-primary"
+              >
+                {s("Về trang chủ", "Back to home")}
+              </Link>
+            </div>
+          </section>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      <main className={`pt-16 md:pt-20 ${cartCount > 0 ? "pb-24 lg:pb-0" : ""}`}>
+        <section className="border-b border-border/70 bg-secondary/30">
+          <div className="page-container py-10 sm:py-14">
+            <p className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+              <ShoppingBag className="h-4 w-4" /> {s("MIX FOOD · BẾP THÁI", "MIX FOOD · THAI KITCHEN")}
+            </p>
+            <h1 className="font-serif text-4xl font-semibold leading-tight md:text-6xl">
+              {s("Đặt món online", "Order online")}<span className="text-primary">.</span>
+            </h1>
+            <p className="mt-4 max-w-lg text-sm leading-7 text-muted-foreground md:text-base">
+              {s(
+                "Chọn món, để lại số điện thoại — giao hàng COD tận nơi hoặc tới lấy tại quán. Nhân viên sẽ gọi xác nhận trước khi làm món.",
+                "Pick your dishes and leave your phone number — COD delivery or pickup at the restaurant. Staff will call to confirm before cooking.",
+              )}
+            </p>
+          </div>
+        </section>
+
+        <div className="sticky top-16 z-30 border-b border-border/70 bg-background/95 backdrop-blur-md md:top-20">
+          <div className="page-container py-3.5">
+            <div className="relative sm:max-w-sm">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder={s("Tìm món ăn…", "Search dishes…")}
+                aria-label={s("Tìm món ăn", "Search dishes")}
+                className="min-h-11 w-full rounded-full border border-border bg-card pl-10 pr-4 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30"
+              />
+            </div>
+            {orderableCategories.length > 0 && (
+              <div className="scrollbar-hide -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:px-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory(null)}
+                  aria-pressed={selectedCategory === null}
+                  className={`min-h-9 shrink-0 rounded-full border px-4 text-sm font-medium transition ${
+                    selectedCategory === null
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-muted-foreground hover:border-primary/60 hover:text-foreground"
+                  }`}
+                >
+                  {s("Tất cả", "All")}
+                </button>
+                {orderableCategories.map((category) => (
+                  <button
+                    key={category.id}
+                    type="button"
+                    onClick={() => setSelectedCategory(category.id)}
+                    aria-pressed={selectedCategory === category.id}
+                    className={`min-h-9 shrink-0 rounded-full border px-4 text-sm font-medium transition ${
+                      selectedCategory === category.id
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card text-muted-foreground hover:border-primary/60 hover:text-foreground"
+                    }`}
+                  >
+                    {(vn ? category.vn : category.en) || category.en || category.vn}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="page-container grid items-start gap-10 py-8 md:py-12 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="min-w-0">
+            {isLoading ? (
+              <div role="status" aria-label={s("Đang tải thực đơn…", "Loading the menu…")} className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+                {Array.from({ length: 6 }, (_, index) => (
+                  <div key={index} aria-hidden="true" className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+                    <div className="aspect-[4/3] animate-pulse bg-secondary" />
+                    <div className="space-y-2 p-4">
+                      <div className="h-4 w-3/4 animate-pulse rounded bg-secondary" />
+                      <div className="h-4 w-1/2 animate-pulse rounded bg-secondary" />
+                    </div>
+                  </div>
+                ))}
+                <span className="sr-only">{s("Đang tải thực đơn…", "Loading the menu…")}</span>
+              </div>
+            ) : error ? (
+              <div role="alert" className="rounded-3xl border border-border bg-card px-5 py-16 text-center">
+                <p className="text-muted-foreground">
+                  {s(
+                    "Chưa tải được thực đơn. Vui lòng thử lại, hoặc gọi 0905 473 728 để đặt món.",
+                    "We could not load the menu. Please try again, or call 0905 473 728 to order.",
+                  )}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void refetch()}
+                  className="mx-auto mt-5 flex min-h-11 items-center gap-2 rounded-full border border-border bg-background px-5 text-sm font-medium transition hover:border-primary hover:text-primary"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  {s("Thử lại", "Try again")}
+                </button>
+              </div>
+            ) : visibleCategories.length === 0 ? (
+              <div className="rounded-3xl border border-border bg-card px-5 py-16 text-center">
+                <p className="text-muted-foreground">
+                  {orderableCategories.length === 0
+                    ? s("Thực đơn đang được cập nhật, vui lòng quay lại sau.", "The menu is being updated, please come back soon.")
+                    : s("Không tìm thấy món phù hợp. Thử từ khoá khác nhé.", "No dishes match your search. Try another keyword.")}
+                </p>
+                {(searchQuery || selectedCategory) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedCategory(null);
+                    }}
+                    className="mx-auto mt-5 flex min-h-11 items-center gap-2 rounded-full border border-border bg-background px-5 text-sm font-medium transition hover:border-primary hover:text-primary"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    {s("Xem tất cả món", "Show all dishes")}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-10 md:space-y-14">
+                {visibleCategories.map((category) => (
+                  <section key={category.id} aria-label={(vn ? category.vn : category.en) || category.en}>
+                    <h2 className="font-serif text-2xl font-semibold md:text-3xl">
+                      {(vn ? category.vn : category.en) || category.en || category.vn}
+                    </h2>
+                    <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+                      {category.items.map((item) => {
+                        const quantity = quantityOf(item.id);
+                        const name = (vn ? item.name.vn : item.name.en) || item.name.en || item.name.vn;
+                        const description = item.description
+                          ? (vn ? item.description.vn : item.description.en) || item.description.en || item.description.vn
+                          : "";
+                        return (
+                          <article
+                            key={item.id}
+                            className="flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-layered"
+                          >
+                            {item.image ? (
+                              <img src={item.image} alt={name} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                            ) : (
+                              <span className="grid aspect-[4/3] w-full place-items-center bg-secondary text-muted-foreground">
+                                <Utensils className="h-8 w-8" />
+                              </span>
+                            )}
+                            <div className="flex flex-1 flex-col p-3.5 md:p-4">
+                              <h3 className="text-sm font-semibold leading-5 md:text-base">{name}</h3>
+                              {description && (
+                                <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{description}</p>
+                              )}
+                              <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+                                <span className="text-sm font-bold text-primary md:text-base">{formatVnd(item.price)}</span>
+                                {quantity === 0 ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => addToCart(item)}
+                                    aria-label={s(`Thêm ${name} vào giỏ`, `Add ${name} to cart`)}
+                                    className="flex min-h-9 items-center gap-1 rounded-full bg-primary-gradient px-3.5 text-sm font-semibold text-white transition hover:opacity-95"
+                                  >
+                                    <Plus className="h-4 w-4" />
+                                    {s("Thêm", "Add")}
+                                  </button>
+                                ) : (
+                                  <span className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      aria-label={s("Giảm số lượng", "Decrease quantity")}
+                                      onClick={() => setQuantity(item.id, quantity - 1)}
+                                      className="grid h-9 w-9 place-items-center rounded-full border border-border bg-background transition hover:border-primary hover:text-primary"
+                                    >
+                                      <Minus className="h-4 w-4" />
+                                    </button>
+                                    <span className="min-w-5 text-center text-sm font-semibold" aria-live="polite">{quantity}</span>
+                                    <button
+                                      type="button"
+                                      aria-label={s("Tăng số lượng", "Increase quantity")}
+                                      onClick={() => setQuantity(item.id, quantity + 1)}
+                                      className="grid h-9 w-9 place-items-center rounded-full bg-primary-gradient text-white transition hover:opacity-95"
+                                    >
+                                      <Plus className="h-4 w-4" />
+                                    </button>
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <aside className="surface-panel sticky top-40 hidden max-h-[calc(100dvh-11rem)] overflow-y-auto p-5 lg:block">
+            {renderCartPanel("desktop")}
+          </aside>
+        </div>
+      </main>
+      <Footer />
+
+      {/* Mobile sticky cart bar */}
+      {cartCount > 0 && !cartOpen && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-3 backdrop-blur-md lg:hidden">
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            className="flex min-h-12 w-full items-center justify-between rounded-full bg-primary-gradient px-5 text-sm font-semibold text-white shadow-layered"
+          >
+            <span className="flex items-center gap-2">
+              <ShoppingBag className="h-4 w-4" />
+              {s(`Xem giỏ · ${cartCount} món`, `View cart · ${cartCount} items`)}
+            </span>
+            <span>{formatVnd(subtotal)}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Mobile cart drawer */}
+      {cartOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={s("Giỏ hàng", "Cart")}>
+          <button
+            type="button"
+            aria-label={s("Đóng giỏ hàng", "Close cart")}
+            onClick={() => setCartOpen(false)}
+            className="absolute inset-0 bg-black/50"
+          />
+          <div className="absolute inset-x-0 bottom-0 max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-card px-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] pt-4 shadow-layered">
+            <button
+              type="button"
+              aria-label={s("Đóng giỏ hàng", "Close cart")}
+              onClick={() => setCartOpen(false)}
+              className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full border border-border bg-background text-muted-foreground transition hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            {renderCartPanel("mobile")}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default OnlineOrderPage;

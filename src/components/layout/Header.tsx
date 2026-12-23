@@ -28,6 +28,7 @@ const Header = () => {
   const navItems = [
     { label: t.home, href: ROUTES.HOME },
     { label: t.menu, href: ROUTES.MENU },
+    { label: lang === "vn" ? "Đặt món" : "Order online", href: ROUTES.ONLINE_ORDER },
     { label: lang === "vn" ? ui("Tuyển dụng") : "Careers", href: ROUTES.CAREERS },
   ];
 

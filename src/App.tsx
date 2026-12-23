@@ -24,6 +24,7 @@ declare global {
 
 const Index = lazy(() => import("./pages/Index.tsx"));
 const MenuPage = lazy(() => import("./pages/Menu/index.tsx"));
+const OnlineOrderPage = lazy(() => import("./pages/OnlineOrder/index.tsx"));
 const Booking = lazy(() => import("./pages/Booking/index.tsx"));
 const BookingSuccess = lazy(() => import("./pages/BookingSuccess/index.tsx"));
 const CareersPage = lazy(() => import("./pages/Careers/index.tsx"));
@@ -113,6 +114,7 @@ const App = () => (
                     </Route>
                     <Route path={ROUTES.HOME} element={<Index />} />
                     <Route path={ROUTES.MENU} element={<MenuPage />} />
+                    <Route path={ROUTES.ONLINE_ORDER} element={<OnlineOrderPage />} />
                     <Route path={ROUTES.BOOKING} element={<Booking />} />
                     <Route path={ROUTES.BOOKING_SUCCESS} element={<BookingSuccess />} />
                     <Route path={ROUTES.CAREERS} element={<CareersPage />} />
