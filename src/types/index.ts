@@ -10,6 +10,7 @@ export interface User {
   name: string;
   role: string;
   phone?: string;
+  address?: string | null;
   status?: string;
   createdAt?: string;
 }
@@ -37,6 +38,7 @@ export interface AuthResponse {
 export interface UpdateProfilePayload {
   name?: string;
   phone?: string;
+  address?: string | null;
 }
 
 export interface ChangePasswordPayload {

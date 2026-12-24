@@ -35,6 +35,7 @@ import {
   type OnlineOrderFulfillment,
   type OnlineOrderResponse,
 } from "@/services/online-order.service";
+import { userService } from "@/services/user.service";
 import type { MenuItem } from "@/types";
 import { ROUTES } from "@/utils/const";
 
@@ -115,7 +116,7 @@ interface CheckoutForm {
 
 const OnlineOrderPage = () => {
   const { lang } = useLanguage();
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const vn = lang === "vn";
   const s = (vi: string, en: string) => (vn ? vi : en);
 
@@ -167,6 +168,9 @@ const OnlineOrderPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<OnlineOrderResponse | null>(null);
   const [placedEmail, setPlacedEmail] = useState("");
+  const savedAddress = user?.address?.trim() ?? "";
+  const [useSavedAddress, setUseSavedAddress] = useState(false);
+  const [saveAddressToProfile, setSaveAddressToProfile] = useState(false);
   // Reuse the idempotency key when retrying the exact same order payload;
   // any change to the payload mints a fresh key.
   const idempotencyRef = useRef<{ key: string; fingerprint: string } | null>(null);
@@ -179,6 +183,12 @@ const OnlineOrderPage = () => {
       setForm((prev) => (prev.email ? prev : { ...prev, email: user.email }));
     }
   }, [user?.email]);
+
+  useEffect(() => {
+    if (useSavedAddress && savedAddress) {
+      setForm((prev) => ({ ...prev, address: savedAddress }));
+    }
+  }, [useSavedAddress, savedAddress]);
 
   useEffect(() => {
     try {
@@ -407,6 +417,12 @@ const OnlineOrderPage = () => {
           note: line.note.trim(),
         })),
       });
+      if (user && saveAddressToProfile && form.fulfillment === "DELIVERY" && form.address.trim()) {
+        userService
+          .updateProfile({ address: form.address.trim() })
+          .then((res) => setUser(res.user))
+          .catch(() => undefined);
+      }
       setPlacedOrder(order);
       setPlacedEmail(form.email.trim());
       setCart([]);
@@ -603,14 +619,58 @@ const OnlineOrderPage = () => {
             </fieldset>
 
             {form.fulfillment === "DELIVERY" ? (
-              <DeliveryAddressField
-                idPrefix={idPrefix}
-                inputClass={inputClass}
-                labelClass={labelClass}
-                error={fieldErrors.address}
-                s={s}
-                onChange={(formatted) => updateForm("address", formatted)}
-              />
+              <div className="flex flex-col gap-3">
+                {user && savedAddress && (
+                  <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border bg-background px-3 py-2.5">
+                    <input
+                      type="checkbox"
+                      checked={useSavedAddress}
+                      onChange={(e) => {
+                        setUseSavedAddress(e.target.checked);
+                        if (!e.target.checked) updateForm("address", "");
+                      }}
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+                    />
+                    <span className="text-sm leading-5">
+                      <span className="font-medium">
+                        {s("Dùng địa chỉ đã lưu trong hồ sơ", "Use my saved profile address")}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">{savedAddress}</span>
+                    </span>
+                  </label>
+                )}
+                {useSavedAddress && savedAddress ? (
+                  <p className="flex items-start gap-1.5 rounded-xl bg-primary/5 px-3 py-2.5 text-sm leading-5">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    {savedAddress}
+                  </p>
+                ) : (
+                  <>
+                    <DeliveryAddressField
+                      idPrefix={idPrefix}
+                      inputClass={inputClass}
+                      labelClass={labelClass}
+                      error={fieldErrors.address}
+                      s={s}
+                      onChange={(formatted) => updateForm("address", formatted)}
+                    />
+                    {user && !savedAddress && (
+                      <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={saveAddressToProfile}
+                          onChange={(e) => setSaveAddressToProfile(e.target.checked)}
+                          className="h-4 w-4 shrink-0 accent-primary"
+                        />
+                        {s(
+                          "Lưu địa chỉ này vào hồ sơ cho lần sau",
+                          "Save this address to my profile for next time",
+                        )}
+                      </label>
+                    )}
+                  </>
+                )}
+              </div>
             ) : (
               <div>
                 <label htmlFor={`${idPrefix}-pickup`} className={labelClass}>
