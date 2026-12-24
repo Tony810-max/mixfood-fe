@@ -1,23 +1,18 @@
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Loader2, MapPin, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, Loader2, Lock, MapPin, Search } from "lucide-react";
 
 /**
- * Delivery address via public APIs instead of free typing:
- * - Tỉnh/Thành + Phường/Xã: provinces.open-api.vn v2 (post-2025 admin,
- *   no district level).
- * - Số nhà/đường: OpenStreetMap Nominatim search, nationwide (VN only),
- *   debounced. No area restriction — staff confirm delivery by phone.
- * If an API is unreachable the customer can still type the street and
- * pick province/ward when available; the formatted address is only
- * reported complete once street + ward + province are present (or a
- * Nominatim suggestion was picked).
+ * Delivery address, locked to the restaurant's delivery area:
+ * - Tỉnh/Thành phố is DISABLED, fixed "Thành phố Đà Nẵng" (post-2025
+ *   merger: Quảng Nam + Hội An are inside Đà Nẵng city).
+ * - Khu vực: only Đà Nẵng (default) / Hội An / Quảng Nam.
+ * - Phường/Xã: provinces.open-api.vn v2 ward list of Đà Nẵng (code 48),
+ *   filtered per area below.
+ * - Số nhà/đường: OpenStreetMap Nominatim suggestions scoped to the
+ *   chosen area + ward, debounced.
+ * Fields stack full-width so select text is never truncated.
  */
 
-interface Province {
-  name: string;
-  code: number;
-  wards?: Ward[];
-}
 interface Ward {
   name: string;
   code: number;
@@ -27,7 +22,46 @@ interface Suggestion {
   display_name: string;
 }
 
-const PROVINCES_API = "https://provinces.open-api.vn/api/v2";
+type Area = "danang" | "hoian" | "quangnam";
+
+const AREAS: { value: Area; vi: string; en: string }[] = [
+  { value: "danang", vi: "Đà Nẵng", en: "Da Nang" },
+  { value: "hoian", vi: "Hội An", en: "Hoi An" },
+  { value: "quangnam", vi: "Quảng Nam", en: "Quang Nam" },
+];
+
+/** Wards of pre-merger Đà Nẵng city. */
+const DANANG_WARDS = new Set([
+  "Phường Hải Vân",
+  "Phường Liên Chiểu",
+  "Phường Hòa Khánh",
+  "Phường Thanh Khê",
+  "Phường Hải Châu",
+  "Phường Hòa Cường",
+  "Phường Cẩm Lệ",
+  "Phường Sơn Trà",
+  "Phường An Hải",
+  "Phường Ngũ Hành Sơn",
+  "Phường An Khê",
+  "Xã Bà Nà",
+  "Phường Hòa Xuân",
+  "Xã Hòa Vang",
+  "Xã Hòa Tiến",
+  "Đặc khu Hoàng Sa",
+]);
+
+/** Wards of pre-merger Hội An city (incl. Cù Lao Chàm = Tân Hiệp). */
+const HOIAN_WARDS = new Set([
+  "Phường Hội An",
+  "Phường Hội An Tây",
+  "Phường Hội An Đông",
+  "Xã Tân Hiệp",
+]);
+
+const areaOfWard = (name: string): Area =>
+  DANANG_WARDS.has(name) ? "danang" : HOIAN_WARDS.has(name) ? "hoian" : "quangnam";
+
+const WARDS_API = "https://provinces.open-api.vn/api/v2/p/48?depth=2";
 
 interface Props {
   idPrefix: string;
@@ -41,9 +75,8 @@ interface Props {
 }
 
 const DeliveryAddressField = ({ idPrefix, inputClass, labelClass, error, s, onChange }: Props) => {
-  const [provinces, setProvinces] = useState<Province[]>([]);
-  const [wards, setWards] = useState<Ward[]>([]);
-  const [province, setProvince] = useState<Province | null>(null);
+  const [area, setArea] = useState<Area>("danang");
+  const [allWards, setAllWards] = useState<Ward[]>([]);
   const [ward, setWard] = useState<Ward | null>(null);
   const [street, setStreet] = useState("");
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -54,12 +87,18 @@ const DeliveryAddressField = ({ idPrefix, inputClass, labelClass, error, s, onCh
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
+  const areaLabel = AREAS.find((a) => a.value === area)?.vi ?? "Đà Nẵng";
+  const wards = useMemo(
+    () => allWards.filter((w) => areaOfWard(w.name) === area),
+    [allWards, area],
+  );
+
   useEffect(() => {
     let alive = true;
-    fetch(`${PROVINCES_API}/`)
+    fetch(WARDS_API)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((data: Province[]) => {
-        if (alive && Array.isArray(data)) setProvinces(data);
+      .then((data: { wards?: Ward[] }) => {
+        if (alive && Array.isArray(data.wards)) setAllWards(data.wards);
       })
       .catch(() => alive && setApiDown(true));
     return () => {
@@ -67,10 +106,11 @@ const DeliveryAddressField = ({ idPrefix, inputClass, labelClass, error, s, onCh
     };
   }, []);
 
-  const report = (nextStreet: string, nextWard: Ward | null, nextProvince: Province | null) => {
-    if (nextStreet.trim() && nextWard && nextProvince) {
+  const report = (nextStreet: string, nextWard: Ward | null, nextArea: Area) => {
+    const label = AREAS.find((a) => a.value === nextArea)?.vi ?? "Đà Nẵng";
+    if (nextStreet.trim() && nextWard) {
       onChangeRef.current(
-        `${nextStreet.trim()}, ${nextWard.name}, ${nextProvince.name}`,
+        `${nextStreet.trim()}, ${nextWard.name}, ${label}, Thành phố Đà Nẵng`,
       );
     } else if (pickedRef.current && nextStreet.trim()) {
       onChangeRef.current(nextStreet.trim());
@@ -79,24 +119,14 @@ const DeliveryAddressField = ({ idPrefix, inputClass, labelClass, error, s, onCh
     }
   };
 
-  const chooseProvince = async (code: string) => {
-    const found = provinces.find((p) => String(p.code) === code) ?? null;
-    setProvince(found);
+  const chooseArea = (next: Area) => {
+    setArea(next);
     setWard(null);
-    setWards([]);
-    report(street, null, found);
-    if (!found) return;
-    try {
-      const res = await fetch(`${PROVINCES_API}/p/${found.code}?depth=2`);
-      if (!res.ok) throw new Error(String(res.status));
-      const data = (await res.json()) as Province;
-      setWards(data.wards ?? []);
-    } catch {
-      setApiDown(true);
-    }
+    pickedRef.current = false;
+    report(street, null, next);
   };
 
-  // Debounced nationwide street search (OpenStreetMap Nominatim).
+  // Debounced street search scoped to the chosen area + ward.
   useEffect(() => {
     const query = street.trim();
     if (pickedRef.current || query.length < 4) {
@@ -106,11 +136,10 @@ const DeliveryAddressField = ({ idPrefix, inputClass, labelClass, error, s, onCh
     const timer = setTimeout(async () => {
       setSearching(true);
       try {
-        const context = [ward?.name, province?.name].filter(Boolean).join(", ");
-        const q = context ? `${query}, ${context}` : query;
+        const context = [ward?.name, areaLabel, "Đà Nẵng"].filter(Boolean).join(", ");
         const url =
           "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=vn&q=" +
-          encodeURIComponent(q);
+          encodeURIComponent(`${query}, ${context}`);
         const res = await fetch(url, { headers: { Accept: "application/json" } });
         if (!res.ok) throw new Error(String(res.status));
         const data = (await res.json()) as Suggestion[];
@@ -123,10 +152,9 @@ const DeliveryAddressField = ({ idPrefix, inputClass, labelClass, error, s, onCh
       }
     }, 450);
     return () => clearTimeout(timer);
-  }, [street, ward, province]);
+  }, [street, ward, areaLabel]);
 
   const pickSuggestion = (item: Suggestion) => {
-    // Drop the trailing country for a cleaner stored address.
     const cleaned = item.display_name.replace(/,\s*(Việt Nam|Vietnam)\s*$/i, "");
     pickedRef.current = true;
     setStreet(cleaned);
@@ -135,58 +163,71 @@ const DeliveryAddressField = ({ idPrefix, inputClass, labelClass, error, s, onCh
     onChangeRef.current(cleaned);
   };
 
-  const selectClass = `${inputClass} appearance-none pr-10`;
+  const selectClass = `${inputClass} w-full appearance-none pr-10`;
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="relative">
-          <label htmlFor={`${idPrefix}-province`} className={labelClass}>
-            {s("Tỉnh / Thành phố *", "Province / City *")}
-          </label>
-          <select
+      {/* Province locked: delivery only inside Đà Nẵng city (incl. Hội An, Quảng Nam). */}
+      <div>
+        <label htmlFor={`${idPrefix}-province`} className={labelClass}>
+          {s("Tỉnh / Thành phố *", "Province / City *")}
+        </label>
+        <div className="relative mt-1.5">
+          <input
             id={`${idPrefix}-province`}
-            value={province ? String(province.code) : ""}
-            onChange={(e) => void chooseProvince(e.target.value)}
-            className={`${selectClass} mt-1.5`}
-          >
-            <option value="">{s("Chọn tỉnh / thành phố", "Select province / city")}</option>
-            {provinces.map((p) => (
-              <option key={p.code} value={p.code}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute bottom-3 right-3 h-4 w-4 text-muted-foreground" />
+            type="text"
+            value={s("Thành phố Đà Nẵng", "Da Nang City")}
+            disabled
+            readOnly
+            aria-disabled="true"
+            className={`${inputClass} w-full cursor-not-allowed pr-10 opacity-70`}
+          />
+          <Lock className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         </div>
-        <div className="relative">
-          <label htmlFor={`${idPrefix}-ward`} className={labelClass}>
-            {s("Phường / Xã *", "Ward / Commune *")}
-          </label>
-          <select
-            id={`${idPrefix}-ward`}
-            value={ward ? String(ward.code) : ""}
-            disabled={!province || wards.length === 0}
-            onChange={(e) => {
-              const found = wards.find((w) => String(w.code) === e.target.value) ?? null;
-              setWard(found);
-              report(street, found, province);
-            }}
-            className={`${selectClass} mt-1.5 disabled:cursor-not-allowed disabled:opacity-60`}
-          >
-            <option value="">
-              {province
-                ? s("Chọn phường / xã", "Select ward / commune")
-                : s("Chọn tỉnh / thành trước", "Select province first")}
+      </div>
+
+      <div className="relative">
+        <label htmlFor={`${idPrefix}-area`} className={labelClass}>
+          {s("Khu vực *", "Area *")}
+        </label>
+        <select
+          id={`${idPrefix}-area`}
+          value={area}
+          onChange={(e) => chooseArea(e.target.value as Area)}
+          className={`${selectClass} mt-1.5`}
+        >
+          {AREAS.map((a) => (
+            <option key={a.value} value={a.value}>
+              {s(a.vi, a.en)}
             </option>
-            {wards.map((w) => (
-              <option key={w.code} value={w.code}>
-                {w.name}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute bottom-3 right-3 h-4 w-4 text-muted-foreground" />
-        </div>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute bottom-3 right-3 h-4 w-4 text-muted-foreground" />
+      </div>
+
+      <div className="relative">
+        <label htmlFor={`${idPrefix}-ward`} className={labelClass}>
+          {s("Phường / Xã *", "Ward / Commune *")}
+        </label>
+        <select
+          id={`${idPrefix}-ward`}
+          value={ward ? String(ward.code) : ""}
+          disabled={wards.length === 0}
+          onChange={(e) => {
+            const found = wards.find((w) => String(w.code) === e.target.value) ?? null;
+            setWard(found);
+            report(street, found, area);
+          }}
+          className={`${selectClass} mt-1.5 disabled:cursor-not-allowed disabled:opacity-60`}
+        >
+          <option value="">{s("Chọn phường / xã", "Select ward / commune")}</option>
+          {wards.map((w) => (
+            <option key={w.code} value={w.code}>
+              {w.name}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute bottom-3 right-3 h-4 w-4 text-muted-foreground" />
       </div>
 
       <div className="relative">
@@ -203,7 +244,7 @@ const DeliveryAddressField = ({ idPrefix, inputClass, labelClass, error, s, onCh
             onChange={(e) => {
               pickedRef.current = false;
               setStreet(e.target.value);
-              report(e.target.value, ward, province);
+              report(e.target.value, ward, area);
             }}
             onFocus={() => suggestions.length > 0 && setOpen(true)}
             onBlur={() => setTimeout(() => setOpen(false), 150)}
@@ -211,7 +252,7 @@ const DeliveryAddressField = ({ idPrefix, inputClass, labelClass, error, s, onCh
               "Gõ số nhà, tên đường để chọn gợi ý…",
               "Type house number, street to pick a suggestion…",
             )}
-            className={`${inputClass} pl-9 pr-9`}
+            className={`${inputClass} w-full pl-9 pr-9`}
           />
           {searching && (
             <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
@@ -236,17 +277,18 @@ const DeliveryAddressField = ({ idPrefix, inputClass, labelClass, error, s, onCh
         )}
       </div>
 
-      {street.trim() && ward && province && (
+      {street.trim() && ward && (
         <p className="flex items-start gap-1.5 text-xs leading-5 text-muted-foreground">
           <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-          {s("Địa chỉ giao:", "Deliver to:")} {street.trim()}, {ward.name}, {province.name}
+          {s("Địa chỉ giao:", "Deliver to:")} {street.trim()}, {ward.name}, {areaLabel},
+          Thành phố Đà Nẵng
         </p>
       )}
       {apiDown && (
         <p className="text-xs leading-5 text-muted-foreground">
           {s(
-            "Danh sách tỉnh/phường đang tải chậm, bạn vẫn gõ số nhà, đường và chọn gợi ý được.",
-            "Province/ward list is loading slowly; you can still type the street and pick a suggestion.",
+            "Danh sách phường/xã đang tải chậm, bạn vẫn gõ số nhà, đường và chọn gợi ý được.",
+            "Ward list is loading slowly; you can still type the street and pick a suggestion.",
           )}
         </p>
       )}
