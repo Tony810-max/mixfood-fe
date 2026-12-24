@@ -32,6 +32,16 @@ describe("vietnamTime", () => {
     expect(isAtLeastAdvanceFromVietnamNow(new Date(2026, 11, 24), "19:30", 30, vnEvening)).toBe(true);
   });
 
+  it("rounds the earliest time up to the next 5-minute picker step", () => {
+    // 19:06 VN (12:06Z) + 30 buffer = 19:36, not a selectable minute;
+    // the default must land on 19:40, never 19:35 (inside the buffer).
+    const vn1906 = new Date("2026-12-24T12:06:00Z");
+    expect(minimumBookingTimeForDate(new Date(2026, 11, 24), "09:00", 30, vn1906)).toBe("19:40");
+    // 19:05 VN + 30 = 19:35 exactly on a step: stays 19:35.
+    const vn1905 = new Date("2026-12-24T12:05:00Z");
+    expect(minimumBookingTimeForDate(new Date(2026, 11, 24), "09:00", 30, vn1905)).toBe("19:35");
+  });
+
   it("opens at opening time in the small hours", () => {
     expect(minimumBookingTimeForDate(new Date(2026, 11, 24), "09:00", 30, vnAfterMidnight)).toBe("09:00");
   });

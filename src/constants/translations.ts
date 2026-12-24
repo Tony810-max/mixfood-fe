@@ -16,7 +16,7 @@ export const translations = {
     reviews: "What Our Guests Say",
     location: "Find Us",
     address:
-      "K38/37 Nguyen Duy Hieu (K49 Nguyen Van Thoai), Son Tra District, Da Nang City, Vietnam",
+      "K49 Nguyen Van Thoai, Son Tra, Da Nang, Vietnam",
     hours: "Opening Hours",
     hoursValue: "9:00  – 21:50 Daily",
     phone: "(+84) 905 473 728",
@@ -418,7 +418,7 @@ export const translations = {
     reviews: "Khách Hàng Nói Gì",
     location: "Tìm Chúng Tôi",
     address:
-      "K38/37 Nguyen Duy Hieu (K49 Nguyen Van Thoai), Quận Sơn Trà, Thành phố Đà Nẵng, Việt Nam",
+      "K49 Nguyễn Văn Thoại, Sơn Trà, Đà Nẵng, Việt Nam",
     hours: "Giờ Mở Cửa",
     hoursValue: "9:00 – 21:50 Hàng ngày",
     phone: "(+84) 905 473 728",

@@ -32,6 +32,9 @@ const Location = () => {
             transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
             className="rounded-2xl overflow-hidden shadow-layered aspect-[4/3]"
           >
+            {/* Display copy uses canonical K49 Nguyễn Văn Thoại, Sơn Trà;
+                only this hidden map query uses An Hải so Google pins K49
+                instead of the old 38/37 Nguyễn Duy Hiệu listing. */}
             <iframe
               src="https://www.google.com/maps?q=K49%20Nguy%E1%BB%85n%20V%C4%83n%20Tho%E1%BA%A1i%2C%20An%20H%E1%BA%A3i%2C%20%C4%90%C3%A0%20N%E1%BA%B5ng&output=embed"
               width="100%"

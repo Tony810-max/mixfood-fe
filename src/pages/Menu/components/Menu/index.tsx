@@ -71,7 +71,7 @@ const MenuItemCard = ({ item, lang, index, categoryName }: {
           className="w-[calc(100%-1.5rem)] max-w-4xl gap-0 overflow-hidden rounded-3xl border-0 bg-card p-0 sm:rounded-3xl [&>button]:right-3 [&>button]:top-3 [&>button]:z-10 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center [&>button]:rounded-full [&>button]:border [&>button]:border-border [&>button]:bg-card [&>button]:opacity-100 [&>button]:shadow-sm"
         >
           <div className="grid max-h-[calc(100dvh-2rem)] overflow-y-auto md:grid-cols-2">
-            <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#1c0f08] md:aspect-auto md:min-h-full">
+            <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#1c0f08] md:sticky md:top-0 md:self-start">
               <img src="/image-blank.png" alt="" aria-hidden="true" className="absolute inset-0 size-full object-cover" />
               <img
                 src={item.image || "/image-blank.png"}
