@@ -23,6 +23,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import OrderHistorySection, {
   type ReorderLine,
 } from "@/components/order-history/OrderHistorySection";
+import DeliveryAddressField from "@/components/order/DeliveryAddressField";
 import Header from "@/components/layout/Header";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -336,7 +337,10 @@ const OnlineOrderPage = () => {
       );
     }
     if (form.fulfillment === "DELIVERY" && !form.address.trim()) {
-      errors.address = s("Vui lòng nhập địa chỉ giao hàng.", "Please enter the delivery address.");
+      errors.address = s(
+        "Vui lòng chọn tỉnh/thành, phường/xã và nhập số nhà, đường.",
+        "Please select province/city, ward/commune and enter house number, street.",
+      );
     }
     if (form.fulfillment === "PICKUP" && form.pickupTime) {
       const when = new Date(form.pickupTime).getTime();
@@ -599,25 +603,14 @@ const OnlineOrderPage = () => {
             </fieldset>
 
             {form.fulfillment === "DELIVERY" ? (
-              <div>
-                <label htmlFor={`${idPrefix}-address`} className={labelClass}>{s("Địa chỉ giao hàng *", "Delivery address *")}</label>
-                <textarea
-                  id={`${idPrefix}-address`}
-                  rows={2}
-                  autoComplete="street-address"
-                  value={form.address}
-                  onChange={(event) => updateForm("address", event.target.value)}
-                  placeholder={s("Số nhà, đường, phường/quận, Đà Nẵng", "House number, street, district, Da Nang")}
-                  className={`${inputClass} mt-1.5 py-2.5`}
-                />
-                {fieldErrors.address && <p role="alert" className="mt-1 text-xs text-destructive">{fieldErrors.address}</p>}
-                <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
-                  {s(
-                    "Phí ship sẽ được nhân viên xác nhận qua điện thoại trước khi giao. Thanh toán COD khi nhận món.",
-                    "Staff will confirm the delivery fee by phone before sending. Pay COD on arrival.",
-                  )}
-                </p>
-              </div>
+              <DeliveryAddressField
+                idPrefix={idPrefix}
+                inputClass={inputClass}
+                labelClass={labelClass}
+                error={fieldErrors.address}
+                s={s}
+                onChange={(formatted) => updateForm("address", formatted)}
+              />
             ) : (
               <div>
                 <label htmlFor={`${idPrefix}-pickup`} className={labelClass}>
