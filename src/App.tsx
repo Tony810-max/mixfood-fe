@@ -23,7 +23,6 @@ declare global {
 }
 
 const Index = lazy(() => import("./pages/Index.tsx"));
-const MenuPage = lazy(() => import("./pages/Menu/index.tsx"));
 const OnlineOrderPage = lazy(() => import("./pages/OnlineOrder/index.tsx"));
 const Booking = lazy(() => import("./pages/Booking/index.tsx"));
 const BookingSuccess = lazy(() => import("./pages/BookingSuccess/index.tsx"));
@@ -70,6 +69,16 @@ const ScrollToTop = () => {
   return null;
 };
 
+/**
+ * Legacy /dat-mon and /thuc-don now live on the merged menu page.
+ * Forward search, hash and router state (reorder prefill) so old links
+ * and bookmarks keep working; the cart itself is in localStorage.
+ */
+const MergedMenuRedirect = () => {
+  const { search, hash, state } = useLocation();
+  return <Navigate to={{ pathname: ROUTES.MENU, search, hash }} state={state} replace />;
+};
+
 /** Sends a page view whenever this single-page application changes route. */
 const GoogleAnalyticsPageViews = () => {
   const { pathname, search } = useLocation();
@@ -113,8 +122,10 @@ const App = () => (
                       </Route>
                     </Route>
                     <Route path={ROUTES.HOME} element={<Index />} />
-                    <Route path={ROUTES.MENU} element={<MenuPage />} />
-                    <Route path={ROUTES.ONLINE_ORDER} element={<OnlineOrderPage />} />
+                    {/* Merged menu + online ordering */}
+                    <Route path={ROUTES.MENU} element={<OnlineOrderPage />} />
+                    <Route path="/dat-mon" element={<MergedMenuRedirect />} />
+                    <Route path="/thuc-don" element={<MergedMenuRedirect />} />
                     <Route path={ROUTES.BOOKING} element={<Booking />} />
                     <Route path={ROUTES.BOOKING_SUCCESS} element={<BookingSuccess />} />
                     <Route path={ROUTES.CAREERS} element={<CareersPage />} />

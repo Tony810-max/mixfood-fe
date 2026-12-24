@@ -1,7 +1,9 @@
 export const ROUTES = {
   HOME: "/",
   MENU: "/menu",
-  ONLINE_ORDER: "/dat-mon",
+  // Merged menu + online ordering page. Legacy /dat-mon and /thuc-don
+  // redirect here (see App.tsx); cart lives in localStorage so it survives.
+  ONLINE_ORDER: "/menu",
   RESERVE: "/booking",
   BOOKING: "/booking",
   BOOKING_SUCCESS: "/booking/success",

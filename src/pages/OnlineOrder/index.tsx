@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
+  ArrowUpRight,
   Bike,
   CheckCircle2,
+  Info,
   Loader2,
   Mail,
   MapPin,
@@ -17,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import Footer from "@/components/layout/Footer";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import OrderHistorySection, {
   type ReorderLine,
 } from "@/components/order-history/OrderHistorySection";
@@ -126,7 +129,10 @@ const OnlineOrderPage = () => {
   const [reorderNotice, setReorderNotice] = useState<string | null>(
     reorderState.reorderNotice ?? null,
   );
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchParams] = useSearchParams();
+  const requestedQuery = searchParams.get("q") ?? "";
+  const [searchQuery, setSearchQuery] = useState(requestedQuery);
+  useEffect(() => setSearchQuery(requestedQuery), [requestedQuery]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
@@ -143,6 +149,8 @@ const OnlineOrderPage = () => {
     scrollToResults();
   };
   const [cart, setCart] = useState<CartLine[]>(loadStoredCart);
+  const [detailDish, setDetailDish] = useState<{ item: MenuItem; categoryName: string } | null>(null);
+  const [detailQuantity, setDetailQuantity] = useState(1);
   const [cartOpen, setCartOpen] = useState(false);
   const [form, setForm] = useState<CheckoutForm>({
     customerName: reorderState.customerName ?? "",
@@ -208,10 +216,7 @@ const OnlineOrderPage = () => {
   }, [categories]);
 
   const orderableCategories = useMemo(
-    () =>
-      (categories ?? [])
-        .map((category) => ({ ...category, items: category.items.filter((item) => item.price > 0) }))
-        .filter((category) => category.items.length > 0),
+    () => (categories ?? []).filter((category) => category.items.length > 0),
     [categories],
   );
 
@@ -236,13 +241,14 @@ const OnlineOrderPage = () => {
   const quantityOf = (productId: number) =>
     cart.find((line) => line.productId === productId)?.quantity ?? 0;
 
-  const addToCart = (item: MenuItem) =>
+  const addToCart = (item: MenuItem, quantity = 1) => {
+    if (item.price <= 0) return;
     setCart((prev) => {
       const existing = prev.find((line) => line.productId === item.id);
       if (existing) {
         return prev.map((line) =>
           line.productId === item.id
-            ? { ...line, quantity: Math.min(MAX_QUANTITY, line.quantity + 1) }
+            ? { ...line, quantity: Math.min(MAX_QUANTITY, line.quantity + quantity) }
             : line,
         );
       }
@@ -254,11 +260,12 @@ const OnlineOrderPage = () => {
           nameEn: item.name.en || item.name.vn,
           price: item.price,
           image: item.image,
-          quantity: 1,
+          quantity: Math.min(MAX_QUANTITY, quantity),
           note: "",
         },
       ];
     });
+  };
 
   const setQuantity = (productId: number, quantity: number) =>
     setCart((prev) =>
@@ -767,12 +774,12 @@ const OnlineOrderPage = () => {
               <ShoppingBag className="h-4 w-4" /> {s("MIX FOOD · BẾP THÁI", "MIX FOOD · THAI KITCHEN")}
             </p>
             <h1 className="font-serif text-4xl font-semibold leading-tight md:text-6xl">
-              {s("Đặt món online", "Order online")}<span className="text-primary">.</span>
+              {s("Thực đơn / Đặt món", "Menu / Order online")}<span className="text-primary">.</span>
             </h1>
             <p className="mt-4 max-w-lg text-sm leading-7 text-muted-foreground md:text-base">
               {s(
-                "Chọn món, để lại số điện thoại — giao hàng COD tận nơi hoặc tới lấy tại quán. Nhân viên sẽ gọi xác nhận trước khi làm món.",
-                "Pick your dishes and leave your phone number — COD delivery or pickup at the restaurant. Staff will call to confirm before cooking.",
+                "Xem thực đơn, chạm vào món để xem chi tiết, rồi thêm vào giỏ đặt giao hàng COD tận nơi hoặc tới lấy tại quán. Nhân viên sẽ gọi xác nhận trước khi làm món.",
+                "Browse the menu, tap a dish for details, then add it to your cart for COD delivery or pickup at the restaurant. Staff will call to confirm before cooking.",
               )}
             </p>
           </div>
@@ -910,6 +917,13 @@ const OnlineOrderPage = () => {
                             key={item.id}
                             className="flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-layered"
                           >
+                            <button
+                              type="button"
+                              onClick={() => { setDetailDish({ item, categoryName: (vn ? category.vn : category.en) || category.en || category.vn }); setDetailQuantity(1); }}
+                              aria-label={s(`Xem chi tiết: ${name}`, `View details: ${name}`)}
+                              aria-haspopup="dialog"
+                              className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            >
                             {item.image ? (
                               <img
                                 src={item.image}
@@ -927,14 +941,19 @@ const OnlineOrderPage = () => {
                                 </span>
                               </span>
                             )}
+                            </button>
                             <div className="flex flex-1 flex-col p-3.5 md:p-4">
-                              <h3 className="text-sm font-semibold leading-5 md:text-base">{name}</h3>
+                              <h3 className="text-sm font-semibold leading-5 md:text-base">
+                                <button type="button" onClick={() => { setDetailDish({ item, categoryName: (vn ? category.vn : category.en) || category.en || category.vn }); setDetailQuantity(1); }} className="text-left hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{name}</button>
+                              </h3>
                               {description && (
                                 <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{description}</p>
                               )}
-                              <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-                                <span className="text-sm font-bold text-primary md:text-base">{formatVnd(item.price)}</span>
-                                {quantity === 0 ? (
+                              <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
+                                <span className="text-sm font-bold text-primary md:text-base">{item.price > 0 ? formatVnd(item.price) : s("Sắp ra mắt", "Coming soon")}</span>
+                                {item.price <= 0 ? (
+                                  <span className="rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground">{s("Chưa bán online", "Not sold online yet")}</span>
+                                ) : quantity === 0 ? (
                                   <button
                                     type="button"
                                     onClick={() => addToCart(item)}
@@ -983,11 +1002,96 @@ const OnlineOrderPage = () => {
           </aside>
         </div>
 
+        <section className="page-container pb-2 pt-2 md:pb-4">
+          <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-[#30251f] p-7 text-[#fff8ee] sm:flex-row sm:items-center md:p-10">
+            <div>
+              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#eabda4]">MIX FOOD · DA NANG</p>
+              <h2 className="font-serif text-2xl font-semibold md:text-3xl">{s("Muốn thưởng thức tại quán?", "Prefer to dine in?")}</h2>
+              <p className="mt-3 max-w-lg text-sm leading-6 text-[#e4d4c8]">{s("Đặt bàn trước để Mix Food giữ chỗ đẹp cho bạn tại K49 Nguyễn Văn Thoại, Sơn Trà, Đà Nẵng.", "Reserve ahead and we will keep a good table for you at K49 Nguyen Van Thoai, Son Tra, Da Nang.")}</p>
+            </div>
+            <Link to={ROUTES.BOOKING} className="inline-flex min-h-12 shrink-0 items-center gap-3 rounded-full bg-[#fff8ee] px-6 text-sm font-semibold text-[#30251f] transition-colors hover:bg-white">{s("Đặt bàn", "Reserve a table")}<ArrowUpRight className="h-4 w-4" /></Link>
+          </div>
+        </section>
+
         <div className="page-container border-t border-border/70 py-10 md:py-14">
           <OrderHistorySection onReorder={handleReorder} />
         </div>
       </main>
       <Footer />
+
+
+      {/* Dish detail: browse like the old menu, add to cart in place */}
+      <Dialog open={detailDish !== null} onOpenChange={(open) => { if (!open) setDetailDish(null); }}>
+        <DialogContent className="w-[calc(100%-1.5rem)] max-w-4xl gap-0 overflow-hidden rounded-3xl border-0 bg-card p-0 sm:rounded-3xl [&>button]:right-3 [&>button]:top-3 [&>button]:z-10 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center [&>button]:rounded-full [&>button]:border [&>button]:border-border [&>button]:bg-card [&>button]:opacity-100 [&>button]:shadow-sm">
+          {detailDish && (() => {
+            const item = detailDish.item;
+            const name = (vn ? item.name.vn : item.name.en) || item.name.en || item.name.vn;
+            const description = item.description
+              ? (vn ? item.description.vn : item.description.en) || item.description.en || item.description.vn
+              : "";
+            return (
+              <div className="grid max-h-[calc(100dvh-2rem)] overflow-y-auto md:grid-cols-2">
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#1c0f08] md:aspect-auto md:min-h-full">
+                  <img src={FALLBACK_IMAGE} alt="" aria-hidden="true" className="absolute inset-0 size-full object-cover" />
+                  <img
+                    src={item.image || FALLBACK_IMAGE}
+                    onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = FALLBACK_IMAGE; }}
+                    alt={name}
+                    className="absolute inset-0 size-full object-cover"
+                  />
+                  {!item.image && (
+                    <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+                      {s("Hình ảnh đang cập nhật", "Photo coming soon")}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-col p-5 sm:p-8 md:pt-14">
+                  <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-primary">{detailDish.categoryName || "Mix Food"}</p>
+                  <DialogTitle className="font-serif text-2xl font-semibold leading-tight sm:text-3xl">{name}</DialogTitle>
+                  <p className="mt-4 text-2xl font-bold tabular-nums text-primary">{item.price > 0 ? formatVnd(item.price) : s("Sắp ra mắt", "Coming soon")}</p>
+                  <div className="my-6 h-px bg-border/70" />
+                  <h3 className="mb-2 text-sm font-semibold">{s("Về món ăn", "About this dish")}</h3>
+                  <DialogDescription className="whitespace-pre-line text-sm leading-7">
+                    {description || s(
+                      "Mô tả chi tiết đang được cập nhật. Bạn có thể liên hệ nhân viên để tìm hiểu thêm về món ăn và thành phần.",
+                      "The full description is being updated. Ask our team for more about this dish and its ingredients.",
+                    )}
+                  </DialogDescription>
+                  <div className="mb-6 mt-5 flex items-start gap-2.5 rounded-xl bg-secondary/60 p-3.5 text-xs leading-5 text-muted-foreground">
+                    <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <p>{s("Vui lòng báo nhân viên nếu bạn dị ứng thực phẩm hoặc có yêu cầu riêng về độ cay.", "Please let our team know about food allergies or your preferred spice level.")}</p>
+                  </div>
+                  {item.price > 0 ? (
+                    <div className="mt-auto flex items-center gap-3">
+                      <span className="flex items-center gap-1.5">
+                        <button type="button" aria-label={s("Giảm số lượng", "Decrease quantity")} onClick={() => setDetailQuantity((q) => Math.max(1, q - 1))} className="grid h-11 w-11 place-items-center rounded-full border border-border bg-background transition hover:border-primary hover:text-primary">
+                          <Minus className="h-4 w-4" />
+                        </button>
+                        <span className="min-w-6 text-center text-sm font-semibold" aria-live="polite">{detailQuantity}</span>
+                        <button type="button" aria-label={s("Tăng số lượng", "Increase quantity")} onClick={() => setDetailQuantity((q) => Math.min(MAX_QUANTITY, q + 1))} className="grid h-11 w-11 place-items-center rounded-full border border-border bg-background transition hover:border-primary hover:text-primary">
+                          <Plus className="h-4 w-4" />
+                        </button>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => { addToCart(item, detailQuantity); setDetailDish(null); if (window.innerWidth < 1024) setCartOpen(true); }}
+                        className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary-gradient px-5 text-sm font-semibold text-white shadow-layered transition hover:opacity-95"
+                      >
+                        <ShoppingBag className="h-4 w-4" />
+                        {s(`Thêm vào giỏ · ${formatVnd(item.price * detailQuantity)}`, `Add to cart · ${formatVnd(item.price * detailQuantity)}`)}
+                      </button>
+                    </div>
+                  ) : (
+                    <Link to={ROUTES.BOOKING} onClick={() => setDetailDish(null)} className="mt-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
+                      {s("Đặt bàn thưởng thức", "Reserve a table")}<ArrowUpRight className="h-4 w-4" />
+                    </Link>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
 
       {/* Mobile sticky cart bar */}
       {cartCount > 0 && !cartOpen && (
