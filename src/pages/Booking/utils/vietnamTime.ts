@@ -75,7 +75,12 @@ export const minimumBookingTimeForDate = (
 ): string => {
   if (!isVietnamToday(date, instant)) return open;
   const earliest = vietnamNow(instant).minutes + advanceMinutes;
-  return toTime(Math.max(earliest, toMinutes(open)));
+  // Round UP to the next 5-minute step the picker offers: at 19:06 the
+  // raw buffer gives 19:36, a minute the picker cannot select, so the
+  // highlighted default looked broken (cross-check 2026-12-24). 19:36
+  // becomes 19:40; an exact step (19:30) stays put.
+  const stepped = Math.ceil(Math.max(earliest, toMinutes(open)) / 5) * 5;
+  return toTime(stepped);
 };
 
 /** True when date+time is at least `advanceMinutes` ahead of Vietnam now. */

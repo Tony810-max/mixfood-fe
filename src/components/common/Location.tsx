@@ -7,9 +7,12 @@ import { useLanguage, useUiText } from "@/contexts/LanguageContext";
 import { INFORMATION_RESTAURANT } from "@/utils/const";
 import { Clock, MapPin, Navigation, Phone, type LucideIcon } from "lucide-react";
 
-// Query the street address in its current ward (An Hải). Adding the
-// restaurant name resolves to the old Google listing at 38/37 Nguyễn Duy
-// Hiệu; the address-only query pins K49 Nguyễn Văn Thoại itself.
+// Display copy always uses the canonical address (K49 Nguyễn Văn
+// Thoại, Sơn Trà, Đà Nẵng — INFORMATION_RESTAURANT.address). Only the
+// hidden map/directions QUERY uses An Hải, the ward name Google's
+// address index resolves to the K49 pin; adding the restaurant name or
+// Sơn Trà resolves to the old listing at 38/37 Nguyễn Duy Hiệu. Do not
+// "unify" the query to Sơn Trà or the pin moves to the old address.
 const mapQuery = encodeURIComponent("K49 Nguyễn Văn Thoại, An Hải, Đà Nẵng");
 const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${mapQuery}`;
 const mapEmbedUrl = `https://www.google.com/maps?q=${mapQuery}&output=embed`;

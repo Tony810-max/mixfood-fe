@@ -139,7 +139,7 @@ const MenuItemCard = ({ item, lang, index, categoryName }: {
           className="w-[calc(100%-1.5rem)] max-w-4xl gap-0 overflow-hidden rounded-2xl border-0 bg-card p-0 sm:rounded-2xl [&>button]:right-3 [&>button]:top-3 [&>button]:z-10 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center [&>button]:rounded-full [&>button]:border [&>button]:border-border [&>button]:bg-card [&>button]:opacity-100 [&>button]:shadow-sm"
         >
           <div className="grid max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto md:grid-cols-[repeat(2,minmax(0,1fr))]">
-            <DishImage src={item.image} alt={itemName} label={copy.dishImagePending} className="aspect-[4/3] w-full md:aspect-auto md:min-h-full" />
+            <DishImage src={item.image} alt={itemName} label={copy.dishImagePending} className="aspect-[4/3] w-full md:sticky md:top-0 md:self-start" />
             <div className="flex min-w-0 flex-col p-5 sm:p-8 md:pt-14">
               <p className="eyebrow mb-3 break-words [overflow-wrap:anywhere]">{categoryName || "Mix Food"}</p>
               <DialogTitle ref={titleRef} tabIndex={-1} className="font-serif text-2xl font-semibold leading-tight focus:outline-none sm:text-3xl">{itemName}</DialogTitle>
