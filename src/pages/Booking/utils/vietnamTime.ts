@@ -5,17 +5,10 @@
  * browser sits (a UTC browser at 00:25 VN previously saw "yesterday" and
  * could pick times already past in Da Nang).
  */
-export const RESTAURANT_TIME_ZONE = "Asia/Ho_Chi_Minh";
+import { formatDate } from "@fatdevcon/precisekit/date";
+import { utcToZonedParts } from "@fatdevcon/precisekit/timezone";
 
-const partsFormatter = new Intl.DateTimeFormat("en-CA", {
-  timeZone: RESTAURANT_TIME_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
+export const RESTAURANT_TIME_ZONE = "Asia/Ho_Chi_Minh";
 
 export interface VietnamNow {
   /** Calendar date in Vietnam, yyyy-MM-dd. */
@@ -25,18 +18,15 @@ export interface VietnamNow {
 }
 
 export const vietnamNow = (instant: Date = new Date()): VietnamNow => {
-  const parts = Object.fromEntries(
-    partsFormatter.formatToParts(instant).map((part) => [part.type, part.value]),
-  );
+  const parts = utcToZonedParts(instant, RESTAURANT_TIME_ZONE);
   return {
-    dateKey: `${parts.year}-${parts.month}-${parts.day}`,
-    minutes: Number(parts.hour) * 60 + Number(parts.minute),
+    dateKey: formatDate(instant, "yyyy-MM-dd", { timeZone: RESTAURANT_TIME_ZONE }),
+    minutes: parts.hour * 60 + parts.minute,
   };
 };
 
 /** yyyy-MM-dd for a calendar Date, using its local Y/M/D fields. */
-export const dateKeyOf = (date: Date): string =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+export const dateKeyOf = (date: Date): string => formatDate(date, "yyyy-MM-dd");
 
 /**
  * A Date whose local calendar fields equal today's date in Vietnam, so the

@@ -1,5 +1,6 @@
 
 import { useUiText } from '@/contexts/LanguageContext';
+import { removeDiacritics } from "@fatdevcon/precisekit/text";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, RotateCcw, SearchX, Utensils } from "lucide-react";
@@ -12,7 +13,7 @@ import heroDish from "@/assets/hero-dish.jpg";
 import CategorySection from "../CategorySection";
 import SearchContent from "./SearchContent";
 
-const normalizeSearch = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/\s+/g, "");
+const normalizeSearch = (value: string) => removeDiacritics(value).toLowerCase().replace(/\s+/g, "");
 
 const MenuContent = () => {
   const ui = useUiText();

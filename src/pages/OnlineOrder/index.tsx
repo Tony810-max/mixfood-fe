@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { formatCurrency } from "@fatdevcon/precisekit/formatter";
+import { removeDiacritics } from "@fatdevcon/precisekit/text";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -56,16 +58,11 @@ interface CartLine {
   note: string;
 }
 
-const formatVnd = (value: number) =>
-  new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value);
+const formatVnd = (value: number) => formatCurrency(value, "VND", "vi-VN");
 
 /** Diacritic-insensitive search, same approach as the Menu page. */
 const normalizeSearch = (value: string) =>
-  value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
+  removeDiacritics(value)
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim();

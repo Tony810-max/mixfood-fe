@@ -18,6 +18,7 @@
  * POST /online-orders/claim.
  */
 
+import { clamp } from "@fatdevcon/precisekit/math";
 import axios from "@/lib/axios";
 import { authStorage } from "@/utils/storage";
 
@@ -132,7 +133,7 @@ const sanitizeStoredEntry = (value: unknown): StoredOrderHistoryEntry | null => 
           {
             productId,
             name: String(item.name ?? ""),
-            quantity: Math.min(99, quantity),
+            quantity: clamp(quantity, 1, 99),
             price: Math.max(0, toNumber(item.price)),
             note: String(item.note ?? ""),
           },
@@ -260,7 +261,7 @@ export const normalizeServerOrder = (raw: unknown): OrderHistoryEntry | null => 
           name: names.name,
           nameVn: names.nameVn,
           nameEn: names.nameEn,
-          quantity: Math.min(99, quantity),
+          quantity: clamp(quantity, 1, 99),
           price: Math.max(0, toNumber(item.priceSnapshot ?? item.price ?? item.unitPrice)),
           note: String(item.note ?? item.notes ?? ""),
         },

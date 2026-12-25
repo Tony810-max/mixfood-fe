@@ -1,3 +1,4 @@
+import { unique } from "@fatdevcon/precisekit/array";
 import axios from "@/lib/axios";
 import { Category, MenuItem, MenuItemTag } from "@/types";
 
@@ -63,11 +64,11 @@ const normalizeTags = (tags: string[] | null): MenuItemTag[] => {
     "chefs special": "chefs-special",
   };
 
-  return [...new Set(
+  return unique(
     tags
       .map((tag) => tagAliases[tag.trim().toLowerCase()])
       .filter((tag): tag is MenuItemTag => Boolean(tag)),
-  )];
+  );
 };
 
 const getItemImage = (menuItem: MenuItemResponse): string | null => {

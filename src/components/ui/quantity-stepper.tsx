@@ -3,6 +3,7 @@ import { useUiText } from '@/contexts/LanguageContext';
 import * as React from "react";
 import { Minus, Plus } from "lucide-react";
 
+import { clamp } from "@fatdevcon/precisekit/math";
 import { cn } from "@/lib/utils";
 
 export interface QuantityStepperProps {
@@ -28,8 +29,8 @@ export interface QuantityStepperProps {
 export const QuantityStepper = React.forwardRef<HTMLDivElement, QuantityStepperProps>(
   ({ value, onChange, min = 0, max = 99, disabled, className, size = "default" }, ref) => {
   const ui = useUiText();
-    const dec = () => onChange(Math.max(min, value - 1));
-    const inc = () => onChange(Math.min(max, value + 1));
+    const dec = () => onChange(clamp(value - 1, min, max));
+    const inc = () => onChange(clamp(value + 1, min, max));
     const height = size === "sm" ? "h-9" : "h-10";
     const columns = size === "sm"
       ? "grid-cols-[2.25rem_2.25rem_2.25rem]"

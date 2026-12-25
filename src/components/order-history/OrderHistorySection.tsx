@@ -13,6 +13,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { formatCurrency } from "@fatdevcon/precisekit/formatter";
+import { formatInTimeZone } from "@fatdevcon/precisekit/timezone";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Bike,
@@ -64,8 +66,7 @@ interface OrderHistorySectionProps {
   showOrderCta?: boolean;
 }
 
-const formatVnd = (value: number) =>
-  new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value);
+const formatVnd = (value: number) => formatCurrency(value, "VND", "vi-VN");
 
 const STATUS_LABELS: Record<string, { vi: string; en: string; className: string }> = {
   PENDING: { vi: "Chờ xác nhận", en: "Pending confirmation", className: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200" },
@@ -391,13 +392,12 @@ const OrderHistorySection = ({ onReorder, showOrderCta = false }: OrderHistorySe
   const formatDate = (iso: string) => {
     const date = new Date(iso);
     if (Number.isNaN(+date)) return "";
-    return new Intl.DateTimeFormat(vn ? "vi-VN" : "en-GB", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(date);
+    return formatInTimeZone(
+      date,
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+      vn ? "vi-VN" : "en-GB",
+      { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" },
+    );
   };
 
   const statusBadge = (order: OrderHistoryEntry) => {
