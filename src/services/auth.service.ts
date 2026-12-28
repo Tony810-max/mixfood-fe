@@ -46,6 +46,11 @@ export const authService = {
     return response.data;
   },
 
+  async validateRegistration(email: string, phone: string): Promise<{ valid: boolean }> {
+    const response = await axios.post<{ valid: boolean }>("/auth/register/validate", { email, phone });
+    return response.data;
+  },
+
   async sendRegistrationCode(email: string): Promise<{ message: string }> {
     const response = await axios.post<{ message: string }>("/auth/otp", { email, type: "REGISTER" });
     return response.data;
