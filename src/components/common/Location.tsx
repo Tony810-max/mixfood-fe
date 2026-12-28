@@ -32,7 +32,8 @@ const Location = () => {
             transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
             className="rounded-2xl overflow-hidden shadow-layered aspect-[4/3]"
           >
-            {/* Display copy uses canonical K49 Nguyễn Văn Thoại, Sơn Trà.
+            {/* Display copy: K38/37 Nguyễn Duy Hiệu, lối vào chính
+                49 Nguyễn Văn Thoại (INFORMATION_RESTAURANT.address).
                 The hidden map query includes the restaurant name: the bare
                 street address resolves to Cửa hàng Giày BQ, while
                 "Mix Food K49 Nguyễn Văn Thoại" resolves to the restaurant.
