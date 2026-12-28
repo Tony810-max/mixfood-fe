@@ -32,11 +32,13 @@ const Location = () => {
             transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
             className="rounded-2xl overflow-hidden shadow-layered aspect-[4/3]"
           >
-            {/* Display copy uses canonical K49 Nguyễn Văn Thoại, Sơn Trà;
-                only this hidden map query drops the K prefix, which
-                geocoders resolve to the wrong alley pin. */}
+            {/* Display copy uses canonical K49 Nguyễn Văn Thoại, Sơn Trà.
+                The hidden map query includes the restaurant name: the bare
+                street address resolves to Cửa hàng Giày BQ, while
+                "Mix Food K49 Nguyễn Văn Thoại" resolves to the restaurant.
+                An Hải Đông stays because Google pins K49 under that ward. */}
             <iframe
-              src="https://www.google.com/maps?q=49%20Nguy%E1%BB%85n%20V%C4%83n%20Tho%E1%BA%A1i%2C%20An%20H%E1%BA%A3i%20%C4%90%C3%B4ng%2C%20S%C6%A1n%20Tr%C3%A0%2C%20%C4%90%C3%A0%20N%E1%BA%B5ng&output=embed"
+              src="https://www.google.com/maps?q=Mix%20Food%20K49%20Nguy%E1%BB%85n%20V%C4%83n%20Tho%E1%BA%A1i%2C%20An%20H%E1%BA%A3i%20%C4%90%C3%B4ng%2C%20S%C6%A1n%20Tr%C3%A0%2C%20%C4%90%C3%A0%20N%E1%BA%B5ng&output=embed"
               width="100%"
               height="100%"
               style={{ border: 0 }}
