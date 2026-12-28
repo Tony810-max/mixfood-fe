@@ -36,7 +36,7 @@ export const THAI_DISHES = [
 ] as const;
 
 export const INFORMATION_RESTAURANT = {
-  address: "K49 Nguyễn Văn Thoại, Sơn Trà, Đà Nẵng",
+  address: "K38/37 Nguyễn Duy Hiệu, lối vào chính 49 Nguyễn Văn Thoại",
   phone: "0905 473 728",
   email: "mixfood1708@gmail.com",
   openHours: "09:00 - 21:50",

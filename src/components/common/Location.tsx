@@ -7,8 +7,9 @@ import { useLanguage, useUiText } from "@/contexts/LanguageContext";
 import { INFORMATION_RESTAURANT } from "@/utils/const";
 import { Clock, MapPin, Navigation, Phone, type LucideIcon } from "lucide-react";
 
-// Display copy always uses the canonical address (K49 Nguyễn Văn
-// Thoại, Sơn Trà, Đà Nẵng — INFORMATION_RESTAURANT.address). The
+// Display copy uses the address the owner settled on (K38/37 Nguyễn
+// Duy Hiệu, lối vào chính 49 Nguyễn Văn Thoại —
+// INFORMATION_RESTAURANT.address, shared with Hero/Footer). The
 // hidden map/directions query includes the restaurant name: the bare
 // street address "49 Nguyễn Văn Thoại" resolves to Cửa hàng Giày BQ,
 // while "Mix Food K49 Nguyễn Văn Thoại" resolves to the restaurant.
