@@ -93,7 +93,7 @@ const rawApiErrorMessage = (error: unknown): string => {
   // Try to extract message from axios error
   if (error && typeof error === 'object') {
     const axiosError = error as { message?: string; response?: { data?: { message?: string | string[] } } };
-    const message = axiosError.message || axiosError.response?.data?.message;
+    const message = axiosError.response?.data?.message || axiosError.message;
 
     if (message) {
       if (Array.isArray(message)) {

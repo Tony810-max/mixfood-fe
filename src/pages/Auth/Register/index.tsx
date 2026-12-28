@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { useRegister, useSendRegistrationCode } from "@/hooks/api/useAuth";
+import { useRegister, useSendRegistrationCode, useValidateRegistration } from "@/hooks/api/useAuth";
 import {
   registerStep1Schema,
   registerStep2Schema,
@@ -18,7 +18,7 @@ import { ROUTES } from "@/utils/const";
 import { formatPhoneNumber } from "@/utils/formatters";
 import { showErrorToast } from "@/utils/toastHelpers";
 import { motion } from "framer-motion";
-import { Eye, EyeOff, Info, Lock, Mail, Phone, Shield, User } from "lucide-react";
+import { Eye, EyeOff, Info, Loader2, Lock, Mail, Phone, Shield, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -31,6 +31,7 @@ const RegisterPage = () => {
   ];
   const navigate = useNavigate();
   const sendCodeMutation = useSendRegistrationCode();
+  const validateRegistrationMutation = useValidateRegistration();
   const registerMutation = useRegister();
   const [step, setStep] = useState<1 | 2>(1);
   const [formData, setFormData] = useState<RegisterFormData>({
@@ -44,7 +45,7 @@ const RegisterPage = () => {
   const [errors, setErrors] = useState<Partial<Record<keyof RegisterFormData, string>>>({});
   const [countdown, setCountdown] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
-  const [codeSent, setCodeSent] = useState(false);
+  const [codeSentAtByEmail, setCodeSentAtByEmail] = useState<Record<string, number>>({});
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
@@ -55,41 +56,92 @@ const RegisterPage = () => {
     return () => clearTimeout(timer);
   }, [countdown]);
 
-  // Auto-send the verification code once the user reaches step 2
-  useEffect(() => {
-    if (step === 2 && !codeSent && countdown === 0) {
-      doSendCode(true);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
-
-  const doSendCode = async (silent = false) => {
-    if (countdown > 0) return;
-    if (!silent) setIsLoading(true);
+  const doSendCode = async (emailToSend: string): Promise<boolean> => {
+    const normalizedEmail = emailToSend.trim().toLowerCase();
+    setIsLoading(true);
     try {
-      await sendCodeMutation.mutateAsync(formData.email);
+      await sendCodeMutation.mutateAsync(normalizedEmail);
+      setCodeSentAtByEmail((prev) => ({ ...prev, [normalizedEmail]: Date.now() }));
       setCountdown(60);
-      setCodeSent(true);
+      return true;
     } catch {
-      if (silent) showErrorToast(t.registerCodeError);
+      // The mutation already shows the API error toast. Stay on the
+      // current step so the customer can correct the email or retry.
+      return false;
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleContinue = () => {
-    const result = registerStep1Schema.safeParse(formData);
+  const handleContinue = async () => {
+    const normalizedFormData = {
+      ...formData,
+      fullName: formData.fullName.trim(),
+      email: formData.email.trim().toLowerCase(),
+      phone: formData.phone.trim(),
+    };
+    setFormData(normalizedFormData);
+
+    const result = registerStep1Schema.safeParse(normalizedFormData);
     if (!result.success) {
       const fieldErrors: Partial<Record<keyof RegisterFormData, string>> = {};
       result.error.errors.forEach((error) => {
         const field = error.path[0] as keyof RegisterFormData;
-        fieldErrors[field] = error.message;
+        if (!fieldErrors[field]) fieldErrors[field] = ui(error.message);
       });
       setErrors(fieldErrors);
+      showErrorToast([...new Set(Object.values(fieldErrors))].join(' '));
+      const firstInvalidField = (['fullName', 'phone', 'email', 'password', 'confirmPassword'] as const)
+        .find((field) => fieldErrors[field]);
+      if (firstInvalidField) document.getElementById(firstInvalidField)?.focus();
       return;
     }
+
     setErrors({});
-    setStep(2);
+    setIsLoading(true);
+    try {
+      await validateRegistrationMutation.mutateAsync({
+        email: normalizedFormData.email,
+        phone: normalizedFormData.phone,
+      });
+    } catch (error) {
+      const apiError = error as { response?: { data?: { message?: string | string[] } }; message?: string };
+      const responseMessage = apiError.response?.data?.message;
+      const message = Array.isArray(responseMessage)
+        ? responseMessage.join(', ')
+        : responseMessage || apiError.message || 'Đăng ký thất bại';
+      const fieldErrors: Partial<Record<keyof RegisterFormData, string>> = {};
+      if (message.includes('Email already exists')) {
+        fieldErrors.email = ui(message);
+      } else if (message.includes('Phone number already exists')) {
+        fieldErrors.phone = ui(message);
+      } else if (message.includes('Phone or email already exists')) {
+        fieldErrors.email = ui(message);
+        fieldErrors.phone = ui(message);
+      }
+      setErrors(fieldErrors);
+      showErrorToast(message);
+      const firstInvalidField = fieldErrors.phone ? 'phone' : fieldErrors.email ? 'email' : null;
+      if (firstInvalidField) document.getElementById(firstInvalidField)?.focus();
+      return;
+    } finally {
+      setIsLoading(false);
+    }
+
+    // A code belongs to one exact email. Changing the email after going
+    // back must send a fresh code to the new address; returning to an
+    // address that already received a still-valid code must not resend.
+    const lastCodeSentAt = codeSentAtByEmail[normalizedFormData.email];
+    const codeAgeMs = lastCodeSentAt ? Date.now() - lastCodeSentAt : Number.POSITIVE_INFINITY;
+    if (codeAgeMs < 9 * 60 * 1000) {
+      setCountdown(Math.max(0, 60 - Math.floor(codeAgeMs / 1000)));
+      setStep(2);
+      return;
+    }
+
+    if (await doSendCode(normalizedFormData.email)) {
+      setStep(2);
+    }
   };
 
   const handleRegister = async () => {
@@ -105,8 +157,8 @@ const RegisterPage = () => {
     setIsLoading(true);
     try {
       await registerMutation.mutateAsync({
-        name: formData.fullName,
-        email: formData.email,
+        name: formData.fullName.trim(),
+        email: formData.email.trim().toLowerCase(),
         phone: formData.phone,
         code: formData.verifyCode,
         password: formData.password,
@@ -124,7 +176,13 @@ const RegisterPage = () => {
     if (field === "phone") {
       formattedValue = formatPhoneNumber(value);
     }
-    setFormData((prev) => ({ ...prev, [field]: formattedValue }));
+    setFormData((prev) => ({
+      ...prev,
+      [field]: formattedValue,
+      ...(field === "email" && formattedValue.trim().toLowerCase() !== prev.email.trim().toLowerCase()
+        ? { verifyCode: "" }
+        : {}),
+    }));
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: "" }));
     }
@@ -268,6 +326,7 @@ const RegisterPage = () => {
                 onClick={handleContinue}
                 disabled={isLoading}
               >
+                {isLoading && <Loader2 className="animate-spin" aria-hidden="true" />}
                 {t.registerContinue}
               </Button>
             </motion.div>
@@ -322,7 +381,7 @@ const RegisterPage = () => {
                   type="button"
                   variant="outline"
                   className="h-10 border-orange-200 dark:border-orange-900 hover:bg-orange-50 dark:hover:bg-orange-950 whitespace-nowrap"
-                  onClick={() => doSendCode(false)}
+                  onClick={() => doSendCode(formData.email)}
                   disabled={countdown > 0 || isLoading}
                 >
                   {isLoading && countdown === 0

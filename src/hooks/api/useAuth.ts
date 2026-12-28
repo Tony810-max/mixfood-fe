@@ -87,6 +87,17 @@ export const useRegister = () => {
   });
 };
 
+export const useValidateRegistration = () => {
+  return useMutation({
+    mutationFn: ({ email, phone }: { email: string; phone: string }) =>
+      authService.validateRegistration(email, phone),
+    onError: (error) => {
+      // The register page maps this to the email/phone field and toast.
+      logger.error('Registration validation failed', error);
+    },
+  });
+};
+
 export const useSendRegistrationCode = () => {
   return useMutation({
     mutationFn: (email: string) => authService.sendRegistrationCode(email),
