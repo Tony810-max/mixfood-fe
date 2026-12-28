@@ -8,11 +8,13 @@ import { INFORMATION_RESTAURANT } from "@/utils/const";
 import { Clock, MapPin, Navigation, Phone, type LucideIcon } from "lucide-react";
 
 // Display copy always uses the canonical address (K49 Nguyễn Văn
-// Thoại, Sơn Trà, Đà Nẵng — INFORMATION_RESTAURANT.address). Only the
-// hidden map/directions QUERY drops the K prefix: geocoders resolve
-// "K49 Nguyễn Văn Thoại" to the wrong alley pin, while the plain
-// street number 49 with the ward/district resolves to the restaurant.
-const mapQuery = encodeURIComponent("49 Nguyễn Văn Thoại, An Hải Đông, Sơn Trà, Đà Nẵng");
+// Thoại, Sơn Trà, Đà Nẵng — INFORMATION_RESTAURANT.address). The
+// hidden map/directions query includes the restaurant name: the bare
+// street address "49 Nguyễn Văn Thoại" resolves to Cửa hàng Giày BQ,
+// while "Mix Food K49 Nguyễn Văn Thoại" resolves to the restaurant.
+// An Hải Đông stays in the query because Google pins K49 under that
+// ward name; Sơn Trà alone jumps to the old Nguyễn Duy Hiệu pin.
+const mapQuery = encodeURIComponent("Mix Food K49 Nguyễn Văn Thoại, An Hải Đông, Sơn Trà, Đà Nẵng");
 const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${mapQuery}`;
 const mapEmbedUrl = `https://www.google.com/maps?q=${mapQuery}&output=embed`;
 
