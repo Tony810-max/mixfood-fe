@@ -6,6 +6,7 @@ import { useUiText } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { ROUTES } from '@/utils/const';
+import heroDish from '@/assets/hero-dish.jpg';
 import { canInviteRegistration, INVITATION_DELAY, INVITATION_STORAGE_KEY } from './registration-invitation';
 
 const BENEFITS = [
@@ -19,7 +20,9 @@ export default function RegistrationInvitation() {
   const { isAuthenticated, isLoading } = useAuth();
   const ui = useUiText();
   const [open, setOpen] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
   const dismissed = useRef(false);
+  const shown = useRef(false);
   const previousFocus = useRef<HTMLElement | null>(null);
 
   function dismiss() {
@@ -29,6 +32,12 @@ export default function RegistrationInvitation() {
   }
 
   useEffect(() => {
+    // Once shown, keep it open across browsing pages instead of closing
+    // and reappearing after another delay.
+    if (shown.current && !dismissed.current) {
+      setOpen(!isAuthenticated && canInviteRegistration(pathname, null, Date.now()));
+      return;
+    }
     setOpen(false);
     let stored: string | null = null;
     try { stored = localStorage.getItem(INVITATION_STORAGE_KEY); } catch { /* Storage may be unavailable in private browsing. */ }
@@ -36,6 +45,7 @@ export default function RegistrationInvitation() {
     const show = () => {
       if (document.visibilityState !== 'visible' || document.querySelector('[role="dialog"], [role="alertdialog"], [data-state="open"][role="menu"]') || document.activeElement?.closest('input, textarea, select, [contenteditable="true"]')) return false;
       previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      shown.current = true;
       setOpen(true);
       return true;
     };
@@ -48,7 +58,9 @@ export default function RegistrationInvitation() {
 
   return <Dialog open={open && !isAuthenticated} onOpenChange={(value) => { if (!value) dismiss(); }}>
     <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md gap-0 overflow-hidden rounded-3xl p-0 sm:rounded-3xl [&>button]:bg-white/90 [&>button]:opacity-100 [&>button]:shadow-md" onCloseAutoFocus={(event) => { event.preventDefault(); previousFocus.current?.focus(); }}>
-      <img src="/images/tomyum-hs.webp" alt={ui('Tom Yum at Mix Food')} width={800} height={1067} className="h-44 w-full object-cover object-[center_60%] sm:h-52" />
+      {!imageFailed && (
+        <img src={heroDish} alt={ui('Tom Yum at Mix Food')} width={800} height={1067} onError={() => setImageFailed(true)} className="h-44 w-full bg-secondary object-cover object-[center_60%] sm:h-52" />
+      )}
       <div className="flex flex-col gap-4 p-6 sm:p-7">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brass-strong">Mix Food</p>

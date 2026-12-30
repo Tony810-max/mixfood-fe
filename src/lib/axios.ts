@@ -47,6 +47,9 @@ axiosInstance.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
 
+    // Feedback can contain private contact details and free-form guest messages.
+    if (config.url === '/feedback') return config;
+
     console.log('[Axios Request]', {
       method: config.method?.toUpperCase(),
       url: config.url,
@@ -72,6 +75,7 @@ axiosInstance.interceptors.request.use(
 // Response interceptor
 axiosInstance.interceptors.response.use(
   (response) => {
+    if (response.config.url === '/feedback') return response;
     console.log('[Axios Response]', {
       status: response.status,
       url: response.config.url,
@@ -85,6 +89,10 @@ axiosInstance.interceptors.response.use(
   },
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+
+    if (originalRequest?.url === '/feedback') {
+      return Promise.reject(new ApiError(ERROR_MESSAGES.GENERIC_ERROR, error.response?.status || 500));
+    }
 
     console.error('[Axios Error]', {
       status: error.response?.status,

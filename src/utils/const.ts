@@ -1,25 +1,27 @@
 export const ROUTES = {
   HOME: "/",
   MENU: "/menu",
-  // Merged menu + online ordering page. Legacy /dat-mon and /thuc-don
-  // redirect here (see App.tsx); cart lives in localStorage so it survives.
+  // Merged menu + online ordering page (dev); legacy /dat-mon and
+  // /thuc-don redirect here (see App.tsx).
   ONLINE_ORDER: "/menu",
   RESERVE: "/booking",
   BOOKING: "/booking",
   BOOKING_SUCCESS: "/booking/success",
   PROFILE: "/profile",
   RESERVATIONS: "/reservations",
-  ABOUT: "/#about",
+  ABOUT: "/about",
+  FEEDBACK_WEBSITE: "/feedback/website",
+  FEEDBACK_FOOD: "/feedback/food",
   CONTACT: "/#location",
   PRIVACY: "/privacy",
   TERMS: "/terms",
+  PRIVACY_TERMS: "/privacy-terms",
   CAREERS: "/careers",
   MENU_ITEMS: {
     TOM_YUM: "/menu?q=Tom%20Yum",
     PAD_THAI: "/menu?q=Pad%20Thai",
-    SOM_TAM: "/menu?q=Som%20Tam",
+    SOM_TAM: "/menu?q=Sontam",
     DESSERTS: "/menu?q=Mango%20Sticky%20Rice",
-    DRINKS: "/menu?q=Thai%20Tea",
   },
   AUTH: {
     LOGIN: "/login",
@@ -30,11 +32,10 @@ export const ROUTES = {
 } as const;
 
 export const THAI_DISHES = [
-  { name: "Tom Yum", href: ROUTES.MENU_ITEMS.TOM_YUM },
-  { name: "Pad Thai", href: ROUTES.MENU_ITEMS.PAD_THAI },
-  { name: "Som Tam", href: ROUTES.MENU_ITEMS.SOM_TAM },
-  { name: "Mango Sticky Rice", href: ROUTES.MENU_ITEMS.DESSERTS },
-  { name: "Thai Tea", href: ROUTES.MENU_ITEMS.DRINKS },
+  { name: "Tom Yum", translationKey: "specialtyTomYumName", href: ROUTES.MENU_ITEMS.TOM_YUM },
+  { name: "Pad Thai", translationKey: "specialtyPadThaiName", href: ROUTES.MENU_ITEMS.PAD_THAI },
+  { name: "Sontam", translationKey: "specialtySomTamName", href: ROUTES.MENU_ITEMS.SOM_TAM },
+  { name: "Mango Sticky Rice", translationKey: "specialtyMangoStickyRiceName", href: ROUTES.MENU_ITEMS.DESSERTS },
 ] as const;
 
 export const INFORMATION_RESTAURANT = {

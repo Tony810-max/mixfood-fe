@@ -18,7 +18,7 @@ export const translations = {
     address:
       "K49 Nguyen Van Thoai, Son Tra, Da Nang, Vietnam",
     hours: "Opening Hours",
-    hoursValue: "9:00  – 21:50 Daily",
+    hoursValue: "09:00 – 21:50 Daily",
     phone: "(+84) 905 473 728",
     copyright: "© 2026 Mix Food Da Nang. All rights reserved.",
     greenCurry: "Green Curry Chicken",
@@ -28,6 +28,7 @@ export const translations = {
     somTum: "Som Tum Salad",
     somTumDesc: "Green papaya, dried shrimp, peanuts, chili-lime dressing.",
     mangoRice: "Mango Sticky Rice",
+    thaiTeaName: "Thai Tea",
     mangoRiceDesc: "Sweet coconut sticky rice, fresh mango, coconut cream.",
     heroTomYum: "Tom Yum Goong",
     heroTomYumDesc: "Our signature spicy & sour soup with tiger prawns.",
@@ -50,7 +51,7 @@ export const translations = {
     specialRequestsPlaceholder: "Any dietary requirements or special occasion?",
     reserveButton: "Reserve Table",
     openingHours: "Opening Hours",
-    openingHoursValue: "Monday – Sunday: 10:00 – 21:50",
+    openingHoursValue: "Monday – Sunday: 09:00 – 21:50",
     policy: "Restaurant Policy",
     policy1: "Reservations must be made at least 30 minutes in advance",
     policy2:
@@ -74,7 +75,7 @@ export const translations = {
     apiNetworkError: "We could not reach the restaurant service. Please try again shortly.",
     // Booking page specific
     bookingAddress: "Address",
-    bookingAddressValue: "K49 Nguyen Van Thoai, Hoa Thuan Tay, Hai Chau, Da Nang",
+    bookingAddressValue: "K49 Nguyen Van Thoai, Son Tra, Da Nang",
     bookingPhone: "Phone",
     bookingPhoneValue: "0905 473 728",
     bookingHours: "Opening Hours",
@@ -101,6 +102,12 @@ export const translations = {
     bookingSelectGuests: "Select number of guests",
     bookingTimePlaceholder: "Select time",
     bookingTimeHelp: "Opening hours: 09:00 - 21:50. Please book at least 30 minutes in advance. Last booking is at 20:50.",
+    bookingDone: "Done",
+    bookingHour: "Hour",
+    bookingMinute: "Minute",
+    bookingTimeScrollHint: "Scroll to see more times",
+    bookingOptional: "optional",
+    bookingNoTimesToday: "No booking times left today — please choose another day.",
     bookingGuestsPlaceholder: "Enter number of guests",
     bookingSpecialRequests: "Special Requests (optional)",
     bookingSpecialRequestsPlaceholder: "E.g., Allergies, window seating, birthday cake...",
@@ -112,6 +119,12 @@ export const translations = {
     thaiSpecialties: "Specialties of Thai Cuisine",
     thaiSpecialtiesDesc:
       "Discover authentic Thai dishes with distinctive flavors, prepared by professional chefs",
+    // New Dishes Component
+    newDishesEyebrow: "New On The Menu",
+    newDishesTitle: "New Dishes",
+    newDishesDesc: "Fresh dishes just added to the menu — try them before everyone else.",
+    newDishTag: "New",
+    comingSoon: "Coming soon",
     orderNow: "Order Now",
     dishSpecialty: "Specialty Dish",
     whyChooseMixFood: "Why Choose Mix Food?",
@@ -130,7 +143,7 @@ export const translations = {
     padThaiVietnamese: "Stir-Fried Thai Noodles",
     padThaiDesc:
       "Classic stir-fried noodles with shrimp, peanuts, bean sprouts and special sauce creating perfect balance.",
-    somTam: "Som Tam",
+    somTam: "Sontam",
     somTamVietnamese: "Green Papaya Salad",
     somTamDesc:
       "Green papaya salad mixed with tomatoes, peanuts, chili and fish sauce creating refreshing, flavorful Thai dish.",
@@ -139,19 +152,19 @@ export const translations = {
     mangoStickyRiceDesc:
       "Sweet dessert with ripe mango combined with sticky coconut rice and fresh shredded coconut.",
     specialtyTomYumName: "Tomyum with Seafood",
-    specialtyTomYumVietnamese: "Tomyum Hải sản",
+    specialtyTomYumVietnamese: "Thai seafood soup",
     specialtyTomYumDesc:
       "Hot and sour Tomyum broth with fresh seafood, mushrooms, lemongrass and Thai herbs.",
     specialtyPadThaiName: "Pad Thai with Seafood",
-    specialtyPadThaiVietnamese: "Pad Thai Hải sản",
+    specialtyPadThaiVietnamese: "Thai seafood stir-fried noodles",
     specialtyPadThaiDesc:
       "Thai stir-fried rice noodles with fresh seafood, egg, bean sprouts, peanuts and tamarind sauce.",
     specialtySomTamName: "Papaya Salad with Tiny Shrimp",
-    specialtySomTamVietnamese: "Sontam tép",
+    specialtySomTamVietnamese: "Thai papaya salad with tiny shrimp",
     specialtySomTamDesc:
       "Crisp green papaya salad tossed with tiny shrimp, tomato, peanuts, chili and fish sauce.",
     specialtyMangoStickyRiceName: "Mango Sticky Rice",
-    specialtyMangoStickyRiceVietnamese: "Xôi Xoài",
+    specialtyMangoStickyRiceVietnamese: "Mango with coconut sticky rice",
     specialtyMangoStickyRiceDesc:
       "Sweet sticky rice with creamy coconut milk, served with ripe mango and toasted mung beans.",
     rating: "Rating",
@@ -327,6 +340,8 @@ export const translations = {
     bookingSuccessMessage: "Thank you for reserving at Mix Food. We'll contact you shortly to confirm your booking.",
     bookingReturnHome: "Back to Home",
     bookingViewMenu: "View Menu",
+    bookingSaveTicketImage: "Save ticket image",
+    bookingSaveTicketImageBusy: "Creating image...",
     bookingNeedHelp: "Need help?",
     bookingCallUs: "Call us at",
     // Profile extra
@@ -420,7 +435,7 @@ export const translations = {
     address:
       "K49 Nguyễn Văn Thoại, Sơn Trà, Đà Nẵng, Việt Nam",
     hours: "Giờ Mở Cửa",
-    hoursValue: "9:00 – 21:50 Hàng ngày",
+    hoursValue: "09:00 – 21:50 Hàng ngày",
     phone: "(+84) 905 473 728",
     copyright: "© 2026 Mix Food Đà Nẵng. Bảo lưu mọi quyền.",
     greenCurry: "Cà Ri Xanh Gà",
@@ -430,6 +445,7 @@ export const translations = {
     somTum: "Gỏi Som Tum",
     somTumDesc: "Đu đủ xanh, tôm khô, đậu phộng, nước trộn chua cay.",
     mangoRice: "Xôi Xoài",
+    thaiTeaName: "Trà Thái",
     mangoRiceDesc: "Xôi dừa ngọt, xoài tươi, kem dừa.",
     heroTomYum: "Tom Yum Goong",
     heroTomYumDesc: "Canh chua cay đặc trưng với tôm sú.",
@@ -452,9 +468,9 @@ export const translations = {
     specialRequestsPlaceholder: "Yêu cầu về chế độ ăn hoặc dịp đặc biệt?",
     reserveButton: "Đặt Bàn",
     openingHours: "Giờ Mở Cửa",
-    openingHoursValue: "Thứ Hai – Chủ Nhật: 9:00 – 21:50",
+    openingHoursValue: "Thứ Hai – Chủ Nhật: 09:00 – 21:50",
     policy: "Chính Sách Nhà Hàng",
-    policy1: "Đặt bàn phải được thực hiện ít nhất 30 phút trước",
+    policy1: "Đặt bàn phải được thực hiện ít nhất 30 phút trước giờ đến",
     policy2: "Bàn được giữ tối đa 10 phút sau giờ đặt",
     policy3: "Nhóm từ 8 khách trở lên vui lòng liên hệ trực tiếp nhà hàng",
     policy4: "Hủy đặt bàn phải thực hiện ít nhất 1 giờ trước",
@@ -474,7 +490,7 @@ export const translations = {
     apiNetworkError: "Không thể kết nối đến nhà hàng. Vui lòng thử lại sau.",
     // Booking page specific
     bookingAddress: "Địa chỉ",
-    bookingAddressValue: "K49 Nguyễn Văn Thoại, Hòa Thuận Tây, Hải Châu, Đà Nẵng",
+    bookingAddressValue: "K49 Nguyễn Văn Thoại, Sơn Trà, Đà Nẵng",
     bookingPhone: "Số điện thoại",
     bookingPhoneValue: "0905 473 728",
     bookingHours: "Giờ mở cửa",
@@ -501,6 +517,12 @@ export const translations = {
     bookingSelectGuests: "Chọn số lượng khách",
     bookingTimePlaceholder: "Chọn giờ",
     bookingTimeHelp: "Giờ mở cửa: 09:00 - 21:50. Vui lòng đặt bàn trước ít nhất 30 phút. Đặt bàn cuối cùng lúc 20:50.",
+    bookingDone: "Xong",
+    bookingHour: "Giờ",
+    bookingMinute: "Phút",
+    bookingTimeScrollHint: "Cuộn để xem thêm giờ",
+    bookingOptional: "không bắt buộc",
+    bookingNoTimesToday: "Hôm nay đã hết giờ nhận đặt bàn — vui lòng chọn ngày khác.",
     bookingGuestsPlaceholder: "Nhập số lượng khách",
     bookingSpecialRequests: "Yêu cầu đặc biệt (tùy chọn)",
     bookingSpecialRequestsPlaceholder: "Ví dụ: Dị ứng, chỗ ngồi gần cửa sổ, bánh sinh nhật...",
@@ -512,6 +534,12 @@ export const translations = {
     thaiSpecialties: "Tinh hoa ẩm thực Thái",
     thaiSpecialtiesDesc:
       "Khám phá các món ăn Thái chính gốc với hương vị đặc trưng, được chế biến bởi đầu bếp chuyên nghiệp",
+    // New Dishes Component
+    newDishesEyebrow: "Mới Trên Thực Đơn",
+    newDishesTitle: "Món Mới",
+    newDishesDesc: "Những món vừa mới lên thực đơn — thử trước khi mọi người biết đến.",
+    newDishTag: "Mới",
+    comingSoon: "Sắp ra mắt",
     orderNow: "Đặt ngay",
     dishSpecialty: "Món đặc trưng",
     whyChooseMixFood: "Vì sao chọn Mix Food?",
@@ -533,7 +561,7 @@ export const translations = {
     padThaiDesc:
       "Mì xào truyền thống với tôm, đậu phộng, giá đỗ và nước sốt đặc biệt tạo nên hương vị cân bằng hoàn hảo.",
 
-    somTam: "Som Tam",
+    somTam: "Sontam",
     somTamVietnamese: "Gỏi đu đủ",
     somTamDesc:
       "Gỏi đu đủ xanh trộn với cà chua, đậu phộng, ớt và nước mắm tạo nên món ăn tươi mát, đậm đà.",
@@ -719,11 +747,11 @@ export const translations = {
     bookingFailed: "Đặt bàn thất bại",
     // Booking rules
     bookingRuleAdvance: "Đặt bàn trước",
-    bookingRuleAdvanceDesc: "Đặt bàn phải được thực hiện ít nhất 30 phút trước",
+    bookingRuleAdvanceDesc: "Đặt bàn phải được thực hiện ít nhất 30 phút trước giờ đến",
     bookingRuleHold: "Thời gian giữ bàn",
     bookingRuleHoldDesc: "Bàn được giữ tối đa 15 phút sau giờ đặt",
     bookingRuleCancel: "Chính sách hủy",
-    bookingRuleCancelDesc: "Hủy đặt bàn phải thực hiện ít nhất 1 tiếng trước",
+    bookingRuleCancelDesc: "Hủy đặt bàn phải thực hiện ít nhất 1 tiếng trước giờ đến",
     bookingRuleClosing: "Giờ đóng cửa",
     bookingRuleClosingDesc: "Nhà hàng đóng cửa lúc 21:50. Nhận đặt bàn đến 20:50",
     bookingRulesTitle: "Quy định đặt bàn",
@@ -732,6 +760,8 @@ export const translations = {
     bookingSuccessMessage: "Cảm ơn bạn đã đặt bàn tại Mix Food. Chúng tôi sẽ liên hệ với bạn sớm nhất để xác nhận.",
     bookingReturnHome: "Về Trang Chủ",
     bookingViewMenu: "Xem Menu",
+    bookingSaveTicketImage: "Lưu ảnh phiếu",
+    bookingSaveTicketImageBusy: "Đang tạo ảnh...",
     bookingNeedHelp: "Cần hỗ trợ?",
     bookingCallUs: "Gọi cho chúng tôi tại",
     // Profile extra

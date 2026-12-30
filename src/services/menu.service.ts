@@ -1,4 +1,3 @@
-import { unique } from "@fatdevcon/precisekit/array";
 import axios from "@/lib/axios";
 import { Category, MenuItem, MenuItemTag } from "@/types";
 
@@ -27,6 +26,7 @@ interface MenuItemResponse {
   tags: string[] | null;
   categoryId: number;
   isActive: boolean;
+  createdAt?: string;
   category?: ProductCategoryResponse;
   productImage?: ProductImageResponse | null;
 }
@@ -64,11 +64,11 @@ const normalizeTags = (tags: string[] | null): MenuItemTag[] => {
     "chefs special": "chefs-special",
   };
 
-  return unique(
+  return [...new Set(
     tags
       .map((tag) => tagAliases[tag.trim().toLowerCase()])
       .filter((tag): tag is MenuItemTag => Boolean(tag)),
-  );
+  )];
 };
 
 const getItemImage = (menuItem: MenuItemResponse): string | null => {
@@ -86,6 +86,7 @@ const transformMenuItem = (menuItem: MenuItemResponse): MenuItem => ({
   description: menuItem.description ? normalizeName(menuItem.description) : undefined,
   price: menuItem.price,
   image: getItemImage(menuItem),
+  createdAt: menuItem.createdAt,
   tags: normalizeTags(menuItem.tags),
 });
 

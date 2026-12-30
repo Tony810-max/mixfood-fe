@@ -9,9 +9,11 @@ import SupportChatbot from "@/components/common/SupportChatbot";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
+import RegistrationInvitation from '@/components/auth/RegistrationInvitation';
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { TableSessionProvider } from "@/contexts/TableSessionContext";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "framer-motion";
 import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ROUTES } from "./utils/const.ts";
@@ -27,6 +29,9 @@ const OnlineOrderPage = lazy(() => import("./pages/OnlineOrder/index.tsx"));
 const Booking = lazy(() => import("./pages/Booking/index.tsx"));
 const BookingSuccess = lazy(() => import("./pages/BookingSuccess/index.tsx"));
 const CareersPage = lazy(() => import("./pages/Careers/index.tsx"));
+const AboutPage = lazy(() => import("./pages/About/index.tsx"));
+const FeedbackPage = lazy(() => import('./pages/Feedback/index.tsx'));
+const PrivacyTermsPage = lazy(() => import("./pages/PrivacyTerms/index.tsx"));
 const LoginPage = lazy(() => import("./pages/Auth/Login/index.tsx"));
 const RegisterPage = lazy(() => import("./pages/Auth/Register/index.tsx"));
 const ForgotPasswordPage = lazy(() => import("./pages/Auth/ForgotPassword/index.tsx"));
@@ -48,8 +53,8 @@ const queryClient = new QueryClient({
 
 const RouteFallback = () => { const ui = useUiText(); return (
   <div className="flex min-h-[60vh] items-center justify-center" role="status" aria-live="polite">
-    <div className="flex items-center gap-3 rounded-full border bg-card px-5 py-3 text-sm text-muted-foreground shadow-layered">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+    <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-5 py-3 text-sm text-muted-foreground shadow-layered">
+      <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       {ui("Đang tải nội dung…") } </div>
   </div>
 ); };
@@ -101,6 +106,7 @@ const App = () => (
         <AuthProvider>
           <LanguageProvider>
             <TooltipProvider>
+            <MotionConfig reducedMotion="never">
               <Sonner richColors position="top-center" />
               <BlockedUserToast />
               <BrowserRouter>
@@ -109,6 +115,7 @@ const App = () => (
                 <RouteProgress />
                 <RouteMeta />
                 <SupportChatbot />
+                <RegistrationInvitation />
                 <Suspense fallback={<RouteFallback />}>
                   <Routes>
                     {/* QR Table Ordering — no auth required */}
@@ -122,13 +129,19 @@ const App = () => (
                       </Route>
                     </Route>
                     <Route path={ROUTES.HOME} element={<Index />} />
-                    {/* Merged menu + online ordering */}
+                    {/* Merged menu + online ordering (dev) on the main UI */}
                     <Route path={ROUTES.MENU} element={<OnlineOrderPage />} />
                     <Route path="/dat-mon" element={<MergedMenuRedirect />} />
                     <Route path="/thuc-don" element={<MergedMenuRedirect />} />
                     <Route path={ROUTES.BOOKING} element={<Booking />} />
                     <Route path={ROUTES.BOOKING_SUCCESS} element={<BookingSuccess />} />
                     <Route path={ROUTES.CAREERS} element={<CareersPage />} />
+                    <Route path={ROUTES.ABOUT} element={<AboutPage />} />
+                    <Route path={ROUTES.FEEDBACK_WEBSITE} element={<FeedbackPage key="website" category="WEBSITE" />} />
+                    <Route path={ROUTES.FEEDBACK_FOOD} element={<FeedbackPage key="food" category="FOOD" />} />
+                    <Route path={ROUTES.PRIVACY_TERMS} element={<PrivacyTermsPage />} />
+                    <Route path={ROUTES.PRIVACY} element={<Navigate to={ROUTES.PRIVACY_TERMS} replace />} />
+                    <Route path={ROUTES.TERMS} element={<Navigate to={ROUTES.PRIVACY_TERMS} replace />} />
                     <Route path="/careers/:slug" element={<CareersPage />} />
                     <Route path="/tuyen-dung" element={<Navigate to={ROUTES.CAREERS} replace />} />
                     <Route
@@ -149,6 +162,7 @@ const App = () => (
                   </Routes>
                 </Suspense>
               </BrowserRouter>
+            </MotionConfig>
             </TooltipProvider>
           </LanguageProvider>
         </AuthProvider>
