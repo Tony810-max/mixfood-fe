@@ -8,7 +8,7 @@ import { reservationService } from '@/services/reservation.service';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { CreateReservationPayload, Reservation } from '@/types';
 import { logger } from '@/utils/logger';
-import { showApiErrorToast, showOperationSuccess } from '@/utils/toastHelpers';
+import { showApiErrorToast } from '@/utils/toastHelpers';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -62,8 +62,9 @@ export const useCreateReservation = () => {
     mutationFn: (payload: CreateReservationPayload) => 
       reservationService.create(payload),
     onSuccess: (data) => {
-      logger.info('Reservation created successfully', { reservationId: data.reservation.id });
-      showOperationSuccess('createReservation');
+      logger.info('Reservation created successfully', { reservationId: data.reservation?.id });
+      // No success toast: the booking page shows the confirmation popup
+      // with the full summary. The error toast below stays as it was.
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
     },
     onError: (error) => {

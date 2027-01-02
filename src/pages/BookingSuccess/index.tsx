@@ -75,8 +75,12 @@ const BookingSuccess = () => {
 
   const summaryRows = summary && formattedDate
     ? [
+        ...(summary.id !== undefined
+          ? [{ label: t.bookingPopupBookingId, value: `#${summary.id}` }]
+          : []),
         { label: t.fullName, value: summary.name },
         { label: t.phoneNumber, value: summary.phone },
+        ...(summary.email ? [{ label: t.email, value: summary.email }] : []),
         { label: ui("Date"), value: formattedDate },
         { label: t.bookingTime, value: summary.time },
         { label: ui("Guests"), value: String(summary.guests) },
