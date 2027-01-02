@@ -21,9 +21,10 @@ import { CalendarIcon, Loader2, Mail, Phone, User, Users } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import { useNavigate } from "react-router-dom"
+import { BookingConfirmationDialog, type BookingConfirmationData } from "./BookingConfirmationDialog"
 import { BookingFormValues, bookingSchema } from "./utils/bookingSchema"
 import { isPastVietnamDate, minimumBookingTimeForDate as vnMinimumBookingTime, vietnamToday } from "./utils/vietnamTime"
-import type { BookingSuccessState } from "./utils/bookingSummary"
+import { normalizeBookingDate, normalizeBookingTime, type BookingSuccessState } from "./utils/bookingSummary"
 
 const minimumBookingTimeForDate = (date: Date) =>
   vnMinimumBookingTime(date, BOOKING_WINDOW.OPEN, VALIDATION.MIN_ADVANCE_BOOKING_MINUTES)
@@ -42,9 +43,16 @@ export const BookingForm = () => {
   const navigate = useNavigate()
   const { t } = useLanguage()
   const ui = useUiText()
-  const { user } = useAuth()
+  const { user, isAuthenticated } = useAuth()
   const createReservation = useCreateReservation()
   const [isCalendarOpen, setIsCalendarOpen] = useState(false)
+  // Confirmation popup state. It is only ever set from a successful
+  // POST /reservations response; opening/closing it submits nothing.
+  const [confirmation, setConfirmation] = useState<{
+    data: BookingConfirmationData
+    successState: BookingSuccessState
+  } | null>(null)
+  const [isConfirmationOpen, setIsConfirmationOpen] = useState(false)
   const [minTime, setMinTime] = useState<string>(BOOKING_WINDOW.OPEN)
   const dateTimeTriggerRef = useRef<HTMLButtonElement>(null)
 
@@ -66,6 +74,9 @@ export const BookingForm = () => {
   }, [])
 
   const onSubmit = async (data: BookingFormValues) => {
+    // Duplicate-submit guard on top of the disabled button: a second
+    // submit while one is in flight (double tap, Enter key) is ignored.
+    if (isSubmitting || createReservation.isPending) return
     setIsSubmitting(true)
     try {
       logger.debug('Booking form submitted with data:', data)
@@ -85,22 +96,40 @@ export const BookingForm = () => {
       
       logger.debug('Sending reservation payload:', payload)
       
-      await createReservation.mutateAsync(payload)
-      
-      // Same destination as before; the typed values ride along as router state
-      // so the success page can show a summary (it falls back cleanly without).
+      const response = await createReservation.mutateAsync(payload)
+
+      // Prefer the backend's stored values; fall back to what the guest
+      // typed for any field an older backend does not return yet.
+      const created = response?.reservation
+      const confirmationData: BookingConfirmationData = {
+        id: created?.id,
+        name: created?.name || payload.name,
+        phone: created?.phone || payload.phone,
+        email: created?.email || payload.email,
+        date: normalizeBookingDate(created?.reservationDate, payload.reservationDate),
+        time: normalizeBookingTime(created?.reservationTime, payload.reservationTime),
+        guests: created?.numberOfGuests ?? payload.numberOfGuests,
+        note: created?.note || payload.note,
+        status: created?.status,
+        holdPolicy: response?.holdPolicy,
+      }
+      // Same summary the success page already reads (now with id/email);
+      // it rides along as router state when the guest leaves the popup.
       const successState: BookingSuccessState = {
         reservation: {
-          name: payload.name,
-          phone: payload.phone,
-          date: payload.reservationDate,
-          time: payload.reservationTime,
-          guests: payload.numberOfGuests,
-          note: payload.note,
+          id: confirmationData.id,
+          name: confirmationData.name,
+          phone: confirmationData.phone,
+          email: confirmationData.email,
+          date: confirmationData.date,
+          time: confirmationData.time,
+          guests: confirmationData.guests,
+          note: confirmationData.note,
         },
       }
       form.reset()
-      navigate(ROUTES.BOOKING_SUCCESS, { state: successState })
+      setConfirmation({ data: confirmationData, successState })
+      setIsConfirmationOpen(true)
     } catch (error) {
       logger.error('Reservation creation failed:', error)
     } finally {
@@ -178,7 +207,22 @@ export const BookingForm = () => {
 
   const isBusy = isSubmitting || createReservation.isPending
 
+  const handleConfirmationConfirm = () => {
+    setIsConfirmationOpen(false)
+    navigate(ROUTES.BOOKING_SUCCESS, { state: confirmation?.successState })
+  }
+
+  const handleConfirmationViewDetails = () => {
+    setIsConfirmationOpen(false)
+    if (isAuthenticated) {
+      navigate(`${ROUTES.PROFILE}?section=reservations`)
+    } else {
+      navigate(ROUTES.BOOKING_SUCCESS, { state: confirmation?.successState })
+    }
+  }
+
   return (
+    <>
     <Card className="overflow-hidden">
       <CardHeader className="border-b border-border/70 bg-secondary/40 p-5 md:p-7">
         <CardTitle className="font-serif text-2xl font-semibold md:text-3xl">{t.bookingFormTitle}</CardTitle>
@@ -442,5 +486,13 @@ export const BookingForm = () => {
         </Form>
       </CardContent>
     </Card>
+    <BookingConfirmationDialog
+      open={isConfirmationOpen}
+      data={confirmation?.data ?? null}
+      onOpenChange={setIsConfirmationOpen}
+      onConfirm={handleConfirmationConfirm}
+      onViewDetails={handleConfirmationViewDetails}
+    />
+    </>
   )
 }

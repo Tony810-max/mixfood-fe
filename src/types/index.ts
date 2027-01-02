@@ -58,12 +58,36 @@ export interface CreateReservationPayload {
   userId?: number;
 }
 
+/**
+ * Table-hold policy returned by POST /reservations. The values come from
+ * the backend configuration; the client must never hardcode them.
+ */
+export interface ReservationHoldPolicy {
+  graceMinutes: number;
+  autoCancelEnabled: boolean;
+  /** ISO timestamp until which the table is held. */
+  holdUntil: string;
+  appliesToStatus: "PENDING";
+}
+
 export interface ReservationResponse {
   message: string;
   reservation: {
     id: number;
+    // Fields below are part of the current backend contract. They stay
+    // optional so an older backend (during a deploy window) still typechecks
+    // and the UI can fall back to the values the guest just typed.
+    name?: string;
+    phone?: string;
+    email?: string | null;
+    reservationDate?: string;
+    reservationTime?: string;
+    numberOfGuests?: number;
+    note?: string | null;
     status: ReservationStatus;
+    createdAt?: string;
   };
+  holdPolicy?: ReservationHoldPolicy;
 }
 
 export interface Reservation {
